@@ -26,6 +26,7 @@ const clearBtn = document.getElementById('clear-btn');
 const viewModeBtn = document.getElementById('view-mode-btn');
 let isGhostMode = false;
 let isFlashcardMode = true;
+const translatedCodeCache = new Map();
 
 function updateGhostState() {
   const container = document.querySelector('.qa-container');
@@ -102,194 +103,11 @@ function extractQuestionTitle(rawQuestion, answerText) {
   return str.length > 130 ? str.slice(0, 127) + '...' : str;
 }
 
-function autoRepairIncompleteMarkdown(text) {
-  if (!text) return '';
-  let sanitized = String(text);
-
-  // Check for unclosed code fence (odd count of ```)
-  const codeFences = (sanitized.match(/```/g) || []).length;
-  if (codeFences % 2 !== 0) {
-    sanitized += '\n```';
+function formatAnswerContent(text, status = 'completed', options = {}) {
+  if (window.QaAnswerFormatter?.formatAnswerContent) {
+    return window.QaAnswerFormatter.formatAnswerContent(text, status, options);
   }
-
-  // Check for unclosed bold markers (odd count of **)
-  const boldMarkers = (sanitized.match(/\*\*/g) || []).length;
-  if (boldMarkers % 2 !== 0) {
-    sanitized += '**';
-  }
-
-  return sanitized;
-}
-
-function formatInlineMarkdown(text) {
-  return escapeHtml(text)
-    .replace(/\*\*(.*?)\*\*/g, '<strong class="keyword-highlight">$1</strong>')
-    .replace(/\*(.*?)\*/g, '<em>$1</em>')
-    .replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
-}
-
-function formatAnswerContent(text, status = 'completed') {
-  if (!text) {
-    return `
-      <div class="teleprompter-loading-state">
-        <div class="teleprompter-pulse-bar">
-          <span class="pulse-spark">⚡</span>
-          <span>Identifying interview question & crafting targeted solution...</span>
-        </div>
-      </div>
-    `;
-  }
-
-  const workingText = status === 'evaluating' ? autoRepairIncompleteMarkdown(text) : String(text);
-
-  // 1. Extract Code Blocks into tokens first so inner contents are protected
-  const codeBlocks = [];
-  let processed = workingText.replace(/```([a-zA-Z0-9_\-+]*)\n?([\s\S]*?)```/g, (_match, lang, code) => {
-    const idx = codeBlocks.length;
-    codeBlocks.push({ lang: lang || 'code', code: code.trim() });
-    return `\n__CODE_BLOCK_${idx}__\n`;
-  });
-
-  // 2. Strip out duplicate **🎯 Question:** from the body since it's displayed in the top header
-  processed = processed.replace(/(?:\*{0,2}🎯\s*Question:\*{0,2}|🎯\s*Question:?)\s*[^\n\r]+(?:\r?\n)*/gi, '');
-
-  // 3. Extract "Say this (Opening / Headline / Direct / Spoken story)" or "/btw" into a standout teleprompter card
-  let sayThisCard = '';
-  const sayThisMatch = processed.match(
-    /(?:\*{0,2}[🎙️💬]?\s*(?:Say\s+this(?:\s*\([^)]+\))?|\/btw|Direct\s+Answer|Quick\s+Answer):?\*{0,2}:?\s*)(?:<br>|\n)*([“"'][^<>\n\r]+[”"']|[^\n\r]+(?=\r?\n\r?\n|\*{0,2}[A-Z]|$))/i
-  );
-  if (sayThisMatch) {
-    const rawSayText = sayThisMatch[1].replace(/^[“"']+|[”"']+$/g, '').trim();
-    sayThisCard = `
-      <div class="teleprompter-say-card">
-        <div class="say-header">
-          <span class="say-icon">🎙️</span>
-          <span class="say-label">SAY THIS OUT LOUD (Instant Spoken Answer)</span>
-          <span class="say-badge">First 5 Seconds</span>
-        </div>
-        <div class="say-quote">"${escapeHtml(rawSayText)}"</div>
-      </div>
-    `;
-    processed = processed.replace(sayThisMatch[0], '');
-  }
-
-  // 4. Extract "Complexity:"
-  let complexityPills = '';
-  const complexityMatch = processed.match(
-    /(?:\*{0,2}Complexity:\*{0,2}:?\s*)([^\n\r]+)/i
-  );
-  if (complexityMatch) {
-    const compText = complexityMatch[1].trim();
-    const timeMatch = compText.match(/Time\s*[:=]?\s*([O0]\([^)]+\)|[^\s|;,]+)/i);
-    const spaceMatch = compText.match(/Space\s*[:=]?\s*([O0]\([^)]+\)|[^\s|;,]+)/i);
-
-    let pillsHtml = '';
-    if (timeMatch) {
-      pillsHtml += `<span class="metric-pill time"><span class="metric-icon">⏱️</span><strong>Time:</strong> ${escapeHtml(timeMatch[1])}</span>`;
-    }
-    if (spaceMatch) {
-      pillsHtml += `<span class="metric-pill space"><span class="metric-icon">💾</span><strong>Space:</strong> ${escapeHtml(spaceMatch[1])}</span>`;
-    }
-    if (!pillsHtml) {
-      pillsHtml = `<span class="metric-pill generic"><span class="metric-icon">⚡</span>${escapeHtml(compText)}</span>`;
-    }
-
-    complexityPills = `
-      <div class="teleprompter-metrics-bar">
-        ${pillsHtml}
-      </div>
-    `;
-    processed = processed.replace(complexityMatch[0], '');
-  }
-
-  // 5. Extract "Edge cases to mention:" or "Key Trade-offs:"
-  let callouts = '';
-  processed = processed.replace(
-    /(?:\*{0,2}(Edge cases to mention|Key Trade-offs|Important Note|Gotchas):\*{0,2}:?\s*)([^\n\r]+(?:\r?\n(?:[-*•]|\s{2,})[^\n\r]+)*)/gi,
-    (_m, label, content) => {
-      callouts += `
-        <div class="teleprompter-callout-card">
-          <div class="callout-header">
-            <span class="callout-icon">💡</span>
-            <span class="callout-title">${escapeHtml(label)}</span>
-          </div>
-          <div class="callout-body">${escapeHtml(content.trim())}</div>
-        </div>
-      `;
-      return '';
-    }
-  );
-
-  // 6. Section headers (Approach:, Architecture & Components:, Data Flow:, Talking points:, Deep dive:)
-  processed = processed.replace(
-    /(?:\*{0,2}(Approach|Architecture & Components|Data Flow|Talking points|Deep dive|Key Points|Solution Framework):\*{0,2}:?)/gi,
-    (_m, title) => {
-      return `\n<div class="teleprompter-section-header"><span class="section-icon">📋</span><span class="section-title">${escapeHtml(title)}</span></div>\n`;
-    }
-  );
-
-  // 7. Parse lists (bullet points)
-  const lines = processed.split(/\r?\n/);
-  const formattedLines = [];
-  let inList = false;
-
-  for (let line of lines) {
-    const bulletMatch = line.match(/^(\s*)(?:[-*•]|\d+\.)\s+(.+)$/);
-    if (bulletMatch) {
-      if (!inList) {
-        formattedLines.push('<ul class="teleprompter-bullets">');
-        inList = true;
-      }
-      formattedLines.push(`<li class="teleprompter-bullet-item"><span class="bullet-glow"></span><span class="bullet-text">${formatInlineMarkdown(bulletMatch[2])}</span></li>`);
-    } else {
-      if (inList) {
-        formattedLines.push('</ul>');
-        inList = false;
-      }
-      if (line.trim().length > 0) {
-        if (line.includes('__CODE_BLOCK_') || line.includes('class="teleprompter-section-header"')) {
-          formattedLines.push(line);
-        } else {
-          formattedLines.push(`<p class="teleprompter-para">${formatInlineMarkdown(line)}</p>`);
-        }
-      }
-    }
-  }
-  if (inList) {
-    formattedLines.push('</ul>');
-  }
-
-  let finalBody = formattedLines.join('\n');
-
-  // 8. Re-inject Code Blocks
-  finalBody = finalBody.replace(/__CODE_BLOCK_(\d+)__/g, (_match, idx) => {
-    const block = codeBlocks[Number(idx)];
-    if (!block) return '';
-    return `
-      <div class="qa-code-block">
-        <div class="code-header">
-          <span class="code-lang-pill">${escapeHtml((block.lang || 'CODE').toUpperCase())}</span>
-          <button class="action-pill-btn copy-code-btn" data-code="${encodeURIComponent(block.code)}">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-            Copy Code
-          </button>
-        </div>
-        <pre class="code-content"><code>${escapeHtml(block.code)}</code></pre>
-      </div>
-    `;
-  });
-
-  const streamingCursor = status === 'evaluating'
-    ? '<span class="teleprompter-streaming-cursor">▌</span>'
-    : '';
-
-  return `
-    ${sayThisCard}
-    ${finalBody}
-    ${complexityPills}
-    ${callouts}
-    ${streamingCursor}
-  `.trim();
+  return escapeHtml(text || '');
 }
 
 function detectQuestionType(question = '', answer = '') {
@@ -387,7 +205,7 @@ function renderCard(item, index) {
         </div>
       </div>
       <div class="answer-content-body" id="answer-content-${item.id}">
-        ${formatAnswerContent(item.answer, item.status)}
+        ${formatAnswerContent(item.answer, item.status, { itemId: item.id })}
       </div>
     </div>
   `;
@@ -522,7 +340,7 @@ function exportSessionAsMarkdown() {
   });
   const timeStr = new Date().toLocaleTimeString('en-US');
 
-  let md = `# Open-Cluely Interview Q&A Session Report\n\n`;
+  let md = `# Session Q&A Report\n\n`;
   md += `**Date:** ${dateStr} at ${timeStr}  \n`;
   md += `**Total Questions Answered:** ${allItems.length}  \n`;
   md += `**AI Engine:** Antigravity CLI  \n\n`;
@@ -711,6 +529,110 @@ function setupListeners() {
       return;
     }
 
+    const translateBtn = e.target.closest('.translate-lang-pill');
+    if (translateBtn) {
+      const targetLang = translateBtn.dataset.targetLang || '';
+      const targetLangId = translateBtn.dataset.langId || '';
+      const itemId = translateBtn.dataset.itemId || '';
+      const blockIndex = translateBtn.dataset.blockIndex || '0';
+      const codeBlock = translateBtn.closest('.qa-code-block');
+      if (!codeBlock || !targetLang || translateBtn.disabled) return;
+
+      const originalLang = codeBlock.dataset.originalLang || 'code';
+      const originalCode = decodeURIComponent(codeBlock.dataset.originalCode || '');
+      const codeEl = codeBlock.querySelector('.code-content code');
+      const langPill = codeBlock.querySelector('.code-lang-pill');
+      const copyBtn = codeBlock.querySelector('.copy-code-btn');
+      const normalizedOrigId = window.QaAnswerFormatter?.normalizeCodeLanguage?.(originalLang) || originalLang.toLowerCase();
+
+      const applyTranslatedSnippet = (langLabel, translatedCode) => {
+        if (codeEl) codeEl.textContent = translatedCode;
+        if (langPill) langPill.textContent = String(langLabel || targetLang).toUpperCase();
+        if (copyBtn) copyBtn.dataset.code = encodeURIComponent(translatedCode);
+        codeBlock.querySelectorAll('.translate-lang-pill').forEach((pill) => {
+          pill.classList.toggle('active', pill === translateBtn);
+        });
+      };
+
+      if (targetLangId === normalizedOrigId && originalCode) {
+        applyTranslatedSnippet(originalLang, originalCode);
+        return;
+      }
+
+      const cacheKey = `${itemId}:${blockIndex}:${targetLangId}`;
+      if (translatedCodeCache.has(cacheKey)) {
+        const cached = translatedCodeCache.get(cacheKey);
+        applyTranslatedSnippet(cached.lang, cached.code);
+        return;
+      }
+
+      if (!window.qaApi?.translateCodeSnippet) return;
+      const item = allItems.find((i) => String(i.id) === String(itemId));
+      const originalLabel = translateBtn.textContent;
+      translateBtn.disabled = true;
+      translateBtn.textContent = '...';
+      try {
+        const res = await window.qaApi.translateCodeSnippet({
+          code: originalCode,
+          sourceLanguage: originalLang,
+          targetLanguage: targetLang,
+          questionContext: item ? extractQuestionTitle(item.question, item.answer) : ''
+        });
+        if (res?.success && res.code) {
+          translatedCodeCache.set(cacheKey, { lang: res.lang || targetLang, code: res.code });
+          applyTranslatedSnippet(res.lang || targetLang, res.code);
+        } else {
+          showRecallToast(res?.error || 'Could not translate code snippet');
+        }
+      } catch (err) {
+        showRecallToast(err?.message || 'Code translation failed');
+      } finally {
+        translateBtn.disabled = false;
+        translateBtn.textContent = originalLabel;
+      }
+      return;
+    }
+
+    const chipBtn = e.target.closest('.question-chip');
+    if (chipBtn) {
+      const qText = decodeURIComponent(chipBtn.dataset.question || '').trim();
+      if (!qText) return;
+      const card = chipBtn.closest('.qa-card');
+      const cardItem = card ? allItems.find((i) => String(i.id) === String(card.dataset.id)) : null;
+
+      if (chipBtn.classList.contains('followup') && window.qaApi?.askFollowUpQuestion) {
+        const originalText = chipBtn.textContent;
+        chipBtn.disabled = true;
+        chipBtn.classList.add('loading');
+        try {
+          await window.qaApi.askFollowUpQuestion({
+            question: qText,
+            parentQuestion: cardItem?.question || '',
+            parentAnswer: cardItem?.answer || ''
+          });
+        } catch (err) {
+          showRecallToast(err?.message || 'Follow-up request failed');
+        } finally {
+          chipBtn.disabled = false;
+          chipBtn.classList.remove('loading');
+          chipBtn.textContent = originalText;
+        }
+        return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(qText);
+        const orig = chipBtn.textContent;
+        chipBtn.classList.add('copied');
+        chipBtn.textContent = `✓ ${orig}`;
+        setTimeout(() => {
+          chipBtn.classList.remove('copied');
+          chipBtn.textContent = orig;
+        }, 1200);
+      } catch (_) {}
+      return;
+    }
+
     const copyAnswerBtn = e.target.closest('.copy-answer-btn');
     if (copyAnswerBtn) {
       const id = copyAnswerBtn.dataset.id;
@@ -787,7 +709,7 @@ function setupListeners() {
         elem = document.getElementById(`answer-content-${item.id}`);
       }
       if (elem) {
-        elem.innerHTML = formatAnswerContent(item.answer, 'evaluating');
+        elem.innerHTML = formatAnswerContent(item.answer, 'evaluating', { itemId: item.id });
       }
       const qElem = document.getElementById(`question-text-${item.id}`);
       if (qElem) {
@@ -829,7 +751,7 @@ function setupListeners() {
       }
       const elem = document.getElementById(`answer-content-${item.id}`);
       if (elem) {
-        elem.innerHTML = formatAnswerContent(item.answer, 'completed');
+        elem.innerHTML = formatAnswerContent(item.answer, 'completed', { itemId: item.id });
       }
       const qElem = document.getElementById(`question-text-${item.id}`);
       if (qElem) {
@@ -1179,6 +1101,9 @@ async function init() {
       toggleApi: () => window.qaApi?.togglePointerVisibility?.(),
       onPointerVisibilityChanged: (cb) => window.qaApi?.onPointerVisibilityChanged?.(cb)
     });
+  }
+  if (window.StealthCursor?.initInputOnlyFocus && window.qaApi?.setWindowFocusable) {
+    window.StealthCursor.initInputOnlyFocus((enabled) => window.qaApi.setWindowFocusable(enabled));
   }
   if (window.qaApi?.getQaHistory) {
     try {

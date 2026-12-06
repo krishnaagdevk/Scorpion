@@ -39,6 +39,8 @@ const { logStartupConfiguration } = require('./startup-logging');
 const { createMobileServer } = require('./features/mobile-server/server');
 const { createQaManager } = require('./features/qa-history/qa-manager');
 const { runAllReadinessChecks } = require('../services/system/system-readiness');
+const { runPrivacyAudit } = require('../services/telemetry/environment-audit');
+const { createSessionTelemetry } = require('../services/telemetry/session-telemetry');
 
 function resolveStartupOptions(argv = process.argv) {
   const normalizedArgs = Array.isArray(argv)
@@ -53,10 +55,20 @@ function resolveStartupOptions(argv = process.argv) {
 }
 
 async function startApplication() {
+  if (typeof app.requestSingleInstanceLock === 'function' && !app.requestSingleInstanceLock()) {
+    app.quit();
+    return;
+  }
+
+  if (typeof app.setName === 'function') {
+    app.setName('Utility Host');
+  }
+
   let appEnvironment = null;
   let appState = null;
   let isShuttingDown = false;
   const startupOptions = resolveStartupOptions();
+  const sessionTelemetry = createSessionTelemetry();
 
   const geminiRuntime = createGeminiRuntime();
 
@@ -80,11 +92,29 @@ async function startApplication() {
   // Mobile server reports its own status (listening, URLs, client count) to
   // the desktop renderer via the un-augmented sender — we don't want it
   // bouncing back to mobile clients.
-  const mobileServer = createMobileServer({
-    getGeminiRuntime:    () => geminiRuntime,
-    getScreenshotManager: () => screenshotManager,
-    notifyDesktop:        baseSendToRenderer
-  });
+  const enableMobileServer = process.env.SCORPION_ENABLE_MOBILE_SERVER === 'true';
+  const mobileServer = enableMobileServer
+    ? createMobileServer({
+        getGeminiRuntime:     () => geminiRuntime,
+        getScreenshotManager: () => screenshotManager,
+        notifyDesktop:        baseSendToRenderer
+      })
+    : {
+        broadcast: () => {},
+        getStatus: () => ({
+          listening: false,
+          port: 7823,
+          host: '127.0.0.1',
+          allowLan: false,
+          authRequired: true,
+          urls: [],
+          clientCount: 0,
+          error: null
+        }),
+        getToken: () => '',
+        emitStatus: () => {},
+        close: () => {}
+      };
 
   // Augmented sender: events flow to both the Electron renderer and all
   // connected mobile WebSocket clients simultaneously.
@@ -243,6 +273,27 @@ async function startApplication() {
     return runAllReadinessChecks(app, appState);
   });
 
+  ipcMain.handle('run-privacy-audit', async () => {
+    let safeStorageAvailable = false;
+    try {
+      const { safeStorage } = require('electron');
+      safeStorageAvailable = Boolean(safeStorage?.isEncryptionAvailable?.());
+    } catch (_) {}
+
+    const report = await runPrivacyAudit({
+      appEnvironment: appEnvironment || {},
+      appState: appState || {},
+      mobileServerStatus: mobileServer.getStatus(),
+      pointerMode: windowController?.getPointerMode?.() || 'stealth',
+      safeStorageAvailable
+    });
+    sessionTelemetry.recordEvent('privacyAudits');
+    sessionTelemetry.setLastPrivacyAudit(report);
+    return report;
+  });
+
+  ipcMain.handle('get-session-telemetry', () => sessionTelemetry.getSnapshot());
+
   ipcMain.handle('mark-system-checks-completed', () => {
     appState = saveAppState(app, { hasCompletedInitialChecks: true });
     return { success: true };
@@ -311,12 +362,13 @@ async function startApplication() {
       appEnvironment = loadApplicationEnvironment(app);
     } catch (error) {
       console.error('Failed to load application environment:', error);
-      dialog.showErrorBox('Open-Cluely Configuration Error', error.message);
+      dialog.showErrorBox('Configuration Error', error.message);
       app.exit(1);
       return;
     }
 
     loadPersistedAppState();
+    screenshotManager.cleanupTransientResources();
 
     logStartupConfiguration({
       appEnvironment,
@@ -414,6 +466,10 @@ async function startApplication() {
   });
 
   app.on('web-contents-created', (_event, contents) => {
+    if (typeof contents.setWindowOpenHandler === 'function') {
+      contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    }
+
     contents.on('new-window', (event) => {
       event.preventDefault();
     });

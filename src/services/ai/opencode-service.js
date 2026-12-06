@@ -33,8 +33,8 @@ const {
   isOpenCodeInstalled
 } = require('./opencode-installer');
 
-const ISOLATED_OPENCODE_WORKSPACE = path.join(os.tmpdir(), 'scorpion-opencode-workspace');
-const ISOLATED_OPENCODE_CONFIG = path.join(os.tmpdir(), 'scorpion-opencode-config');
+const ISOLATED_OPENCODE_WORKSPACE = path.join(os.tmpdir(), 'app-opencode-workspace');
+const ISOLATED_OPENCODE_CONFIG = path.join(os.tmpdir(), 'app-opencode-config');
 
 for (const dir of [ISOLATED_OPENCODE_WORKSPACE, ISOLATED_OPENCODE_CONFIG]) {
   if (!fs.existsSync(dir)) {

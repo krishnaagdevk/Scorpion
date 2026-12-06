@@ -23,7 +23,8 @@ const CliAgentService = require('../src/services/ai/cli-agent-service');
 const { createGeminiRuntime } = require('../src/main-process/features/assistant/gemini-runtime');
 const {
   buildAskAiSessionPrompt,
-  buildSuggestResponsePrompt
+  buildSuggestResponsePrompt,
+  buildCodeTranslatePrompt
 } = require('../src/services/ai/prompts');
 const {
   resolveAiProvider,
@@ -429,4 +430,20 @@ test('createStreamForwarder emits reset when a failover restarts the stream', ()
     { text: 'x', index: 1 },
     { text: 'footer', index: 999999 }
   ]);
+});
+
+test('prompts include clarifying questions, follow-ups, and code translation builder', () => {
+  const sessionPrompt = buildAskAiSessionPrompt({ programmingLanguage: 'Python' });
+  assert.match(sessionPrompt, /Clarifying questions:/i);
+  assert.match(sessionPrompt, /Likely follow-ups:/i);
+
+  const translatePrompt = buildCodeTranslatePrompt({
+    code: 'def two_sum(nums, target): pass',
+    sourceLanguage: 'python',
+    targetLanguage: 'Go',
+    questionContext: 'Two Sum'
+  });
+  assert.match(translatePrompt, /Translate the code solution below from python into idiomatic Go/);
+  assert.match(translatePrompt, /```go/);
+  assert.match(translatePrompt, /Problem context: Two Sum/);
 });

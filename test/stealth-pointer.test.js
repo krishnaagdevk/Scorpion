@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { getKeyboardShortcutAccelerator, getKeyboardShortcuts, getKeyboardShortcutById } = require('../src/config');
 const { createWindowController } = require('../src/main-process/features/window/window-controller');
-const { initStealthCursor } = require('../src/windows/common/stealth-cursor');
+const { initStealthCursor, initInputOnlyFocus } = require('../src/windows/common/stealth-cursor');
 
 test('regenerator-runtime is resolvable and loads cleanly', () => {
   assert.doesNotThrow(() => {
@@ -152,6 +152,76 @@ test('StealthCursor client module handles mock DOM and mode transitions', async 
     assert.ok(!mockDocEl.classList.contains('stealth-cursor-mode'));
 
     client.destroy();
+  } finally {
+    global.document = originalDoc;
+    global.window = originalWin;
+  }
+});
+
+test('initInputOnlyFocus enables focus only for text-editable targets and resets on non-editable/blur', async () => {
+  const docHandlers = {};
+  const winHandlers = {};
+  const originalDoc = global.document;
+  const originalWin = global.window;
+
+  const focusableCalls = [];
+  let focusedEl = null;
+
+  const makeEl = (tagName, type = 'text') => ({
+    tagName,
+    type,
+    disabled: false,
+    readOnly: false,
+    focus: () => { focusedEl = tagName; },
+    blur: () => { focusedEl = null; },
+    closest: (sel) => (sel.includes(tagName.toLowerCase()) ? makeEl(tagName, type) : null)
+  });
+
+  const textareaEl = makeEl('TEXTAREA');
+  const buttonEl = {
+    tagName: 'BUTTON',
+    closest: () => null
+  };
+  const rangeEl = makeEl('INPUT', 'range');
+
+  global.document = {
+    activeElement: null,
+    addEventListener: (name, fn) => { docHandlers[name] = fn; },
+    removeEventListener: (name) => { delete docHandlers[name]; }
+  };
+  global.window = {
+    addEventListener: (name, fn) => { winHandlers[name] = fn; },
+    removeEventListener: (name) => { delete winHandlers[name]; }
+  };
+
+  try {
+    const cleanup = initInputOnlyFocus((enabled) => {
+      focusableCalls.push(enabled);
+    });
+
+    // Clicking a button or range slider must not request focus
+    docHandlers.pointerdown({ target: buttonEl });
+    docHandlers.pointerdown({ target: rangeEl });
+    assert.deepEqual(focusableCalls, []);
+
+    // Clicking a textarea enables focus
+    docHandlers.pointerdown({ target: textareaEl });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(focusableCalls, [true]);
+    assert.equal(focusedEl, 'TEXTAREA');
+
+    // Clicking a non-editable element drops focus
+    docHandlers.pointerdown({ target: buttonEl });
+    assert.deepEqual(focusableCalls, [true, false]);
+
+    // Escape inside editable field drops focus
+    docHandlers.pointerdown({ target: textareaEl });
+    await new Promise((r) => setTimeout(r, 0));
+    global.document.activeElement = textareaEl;
+    docHandlers.keydown({ key: 'Escape' });
+    assert.deepEqual(focusableCalls, [true, false, true, false]);
+
+    cleanup();
   } finally {
     global.document = originalDoc;
     global.window = originalWin;

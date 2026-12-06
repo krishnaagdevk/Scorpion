@@ -45,13 +45,13 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
     try {
       const cacheDir = path.dirname(historyPath);
       if (!fs.existsSync(cacheDir)) {
-        fs.mkdirSync(cacheDir, { recursive: true });
+        fs.mkdirSync(cacheDir, { recursive: true, mode: 0o700 });
       }
       const json = JSON.stringify(qaHistory.slice(-100), null, 2);
       const out = storage
         ? ENCRYPTED_PREFIX + storage.encryptString(json).toString('base64')
         : json;
-      fs.writeFileSync(historyPath, out, 'utf8');
+      fs.writeFileSync(historyPath, out, { encoding: 'utf8', mode: 0o600 });
     } catch (err) {
       console.error('Failed to persist qa-history:', err.message);
     }

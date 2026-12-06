@@ -11,7 +11,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 
-const ISOLATED_AGY_WORKSPACE = path.join(os.tmpdir(), 'scorpion-agy-workspace');
+const ISOLATED_AGY_WORKSPACE = path.join(os.tmpdir(), 'app-agy-workspace');
 if (!fs.existsSync(ISOLATED_AGY_WORKSPACE)) {
   try {
     fs.mkdirSync(ISOLATED_AGY_WORKSPACE, { recursive: true });

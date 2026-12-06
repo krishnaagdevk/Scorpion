@@ -75,7 +75,7 @@
 
     const loadStoredSettings = () => {
       try {
-        const raw = localStorage.getItem('cluely_tauri_settings');
+        const raw = localStorage.getItem('app_companion_settings');
         if (raw) {
           return { ...defaultSettings, ...JSON.parse(raw) };
         }
@@ -89,7 +89,7 @@
       try {
         const current = loadStoredSettings();
         const merged = { ...current, ...settings };
-        localStorage.setItem('cluely_tauri_settings', JSON.stringify(merged));
+        localStorage.setItem('app_companion_settings', JSON.stringify(merged));
         return { success: true, settings: merged };
       } catch (e) {
         return { success: false, error: e.message };

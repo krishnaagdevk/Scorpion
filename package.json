@@ -50,12 +50,6 @@
       "node_modules/tesseract.js-core/**/*",
       "node_modules/regenerator-runtime/**/*"
     ],
-    "extraResources": [
-      {
-        "from": ".env",
-        "to": ".env"
-      }
-    ],
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "assets/scorpion.png"

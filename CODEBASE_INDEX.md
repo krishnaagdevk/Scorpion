@@ -34,7 +34,7 @@ Quick-reference map of entrypoints, modules, exported functions/classes, scripts
 
 ## Services
 - **AI Providers (`src/services/ai/`)**
-  - `prompts.js` — `buildProfileContext`, `getCodeFenceLanguage`, `buildProgrammingLanguagePreference`, `buildLanguageBestPractices`, `buildCoreDirective`, `buildAskAiSessionPrompt`, `buildScreenshotAnalysisPrompt`, `buildSuggestResponsePrompt`, `buildMeetingNotesPrompt`, `buildInsightsPrompt`, `buildFollowUpEmailPrompt`, `buildAnswerQuestionPrompt`.
+  - `prompts.js` — `buildProfileContext`, `getCodeFenceLanguage`, `buildProgrammingLanguagePreference`, `buildLanguageBestPractices`, `buildCoreDirective`, `buildAskAiSessionPrompt`, `buildScreenshotAnalysisPrompt`, `buildSuggestResponsePrompt`, `buildMeetingNotesPrompt`, `buildInsightsPrompt`, `buildFollowUpEmailPrompt`, `buildAnswerQuestionPrompt`, `buildCodeTranslatePrompt`.
   - `gemini-service.js` — `GeminiService`.
   - `antigravity-service.js` — `AntigravityService`, `isAntigravityInstalled`, `fetchAntigravityModels`, `parseAntigravityModelsOutput`, `resolveAgyCommand`.
   - `opencode-service.js` — `OpenCodeService`, `isOpenCodeInstalled`, `fetchOpenCodeModels`, `parseOpenCodeModelsOutput`, `extractTextFromOpenCodeJsonEvent`.
@@ -52,7 +52,8 @@ Quick-reference map of entrypoints, modules, exported functions/classes, scripts
   - `src/services/state/app-state.js` — `getDefaultAppState`, `getAppStatePath`, `loadAppState`, `saveAppState`, `sanitizeAppState` (`safeStorage` encryption for API keys).
   - `src/services/system/system-readiness.js` — `checkScreenProtection`, `runAllReadinessChecks`.
 - **Telemetry (`src/services/telemetry/`)**
-  - `environment-audit.js`, `session-telemetry.js` — Currently empty placeholder files.
+  - `environment-audit.js` — `runPrivacyAudit()` (audits capture protection, mobile server exposure, pointer mode, and history retention).
+  - `session-telemetry.js` — `createSessionTelemetry()` (in-memory-only session counters and audit snapshot).
 
 ## Windows, Preload & Renderer (`src/windows/`)
 - **Assistant Window (`src/windows/assistant/`)**
@@ -81,9 +82,10 @@ Quick-reference map of entrypoints, modules, exported functions/classes, scripts
 - **Q&A History Window (`src/windows/qa-history/`)**
   - `window.js` — `createQaHistoryWindow()` (loads `renderer.html`).
   - `preload.js` — Exposes `window.qaApi` IPC bridge.
-  - `renderer.html`, `renderer.js`, `styles.css` — Q&A recall window UI, streaming chunk listeners, and export/clear controls.
+  - `answer-formatter.js` — `formatAnswerContent`, `extractQuestionChips`, `extractPinnedCodeSummary`, `extractTranslatedCodeBlock`, `normalizeCodeLanguage`, `TRANSLATE_LANGUAGES`.
+  - `renderer.html`, `renderer.js`, `styles.css` — Q&A recall window UI, streaming chunk listeners, chips, pinned code headers, language re-translation, and export/clear controls.
 - **Common**
-  - `src/windows/common/stealth-cursor.js` — `initStealthCursor`.
+  - `src/windows/common/stealth-cursor.js` — `initStealthCursor`, `initInputOnlyFocus`, `isTextEditableElement`.
 
 ## Scripts (`scripts/`)
 - `scripts/run-electron.js` — Strips `ELECTRON_RUN_AS_NODE` before spawning Electron.

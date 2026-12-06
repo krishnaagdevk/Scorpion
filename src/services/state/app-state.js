@@ -34,16 +34,20 @@ function canUseSafeStorage(storage) {
 
 function encryptStateSecrets(state, safeStorageOverride) {
   const storage = resolveSafeStorage(safeStorageOverride);
-  if (!canUseSafeStorage(storage)) {
-    return state;
-  }
+  const canEncrypt = canUseSafeStorage(storage);
+  const allowPlaintext = process.env.SCORPION_ALLOW_PLAINTEXT_SECRETS === 'true';
 
   const nextState = { ...state };
   for (const key of SECRET_STATE_KEYS) {
     const rawValue = nextState[key];
     if (typeof rawValue === 'string' && rawValue.trim() && !rawValue.startsWith(ENCRYPTED_SECRET_PREFIX)) {
-      const encryptedBuffer = storage.encryptString(rawValue);
-      nextState[key] = `${ENCRYPTED_SECRET_PREFIX}${encryptedBuffer.toString('base64')}`;
+      if (canEncrypt) {
+        const encryptedBuffer = storage.encryptString(rawValue);
+        nextState[key] = `${ENCRYPTED_SECRET_PREFIX}${encryptedBuffer.toString('base64')}`;
+      } else if (!allowPlaintext) {
+        // Avoid persisting plaintext API keys to disk when OS keychain encryption is unavailable.
+        nextState[key] = null;
+      }
     }
   }
   return nextState;
@@ -270,7 +274,7 @@ function getAppStatePath(app) {
 }
 
 function ensureAppStateDir(app) {
-  fs.mkdirSync(getAppStateDir(app), { recursive: true });
+  fs.mkdirSync(getAppStateDir(app), { recursive: true, mode: 0o700 });
 }
 
 function writeAppStateFile(app, state, options = {}) {
@@ -279,7 +283,7 @@ function writeAppStateFile(app, state, options = {}) {
   fs.writeFileSync(
     getAppStatePath(app),
     `${JSON.stringify(persistedState, null, 2)}\n`,
-    'utf8'
+    { encoding: 'utf8', mode: 0o600 }
   );
 }
 

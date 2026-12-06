@@ -14,6 +14,12 @@ function createInvokeActions(ipcRenderer) {
       fallback: (error) => ({ error: error.message })
     }),
 
+    setWindowFocusable: invokeWithFallback(ipcRenderer, {
+      channel: 'set-window-focusable',
+      label: 'setWindowFocusable',
+      fallback: () => ({ success: false })
+    }),
+
     getClickThroughStatus: invokeWithFallback(ipcRenderer, {
       channel: 'get-click-through-status',
       label: 'getClickThroughStatus',

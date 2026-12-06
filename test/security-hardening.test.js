@@ -10,6 +10,8 @@ const { createMobileServer } = require('../src/main-process/features/mobile-serv
 const { loadAppState, saveAppState, getAppStatePath } = require('../src/services/state/app-state');
 const { checkScreenProtection } = require('../src/services/system/system-readiness');
 const { createQaManager } = require('../src/main-process/features/qa-history/qa-manager');
+const { runPrivacyAudit } = require('../src/services/telemetry/environment-audit');
+const { createSessionTelemetry } = require('../src/services/telemetry/session-telemetry');
 
 function httpGet(url) {
   return new Promise((resolve, reject) => {
@@ -230,6 +232,75 @@ test('createQaManager encrypts history at rest and still loads legacy plaintext'
     assert.ok(!onDisk.includes('private'));
 
     assert.equal(make().getHistory().length, 2);
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('runPrivacyAudit flags disabled capture protection and LAN mobile server exposure', async () => {
+  const safeReport = await runPrivacyAudit({
+    appEnvironment: { hideFromScreenCapture: true },
+    appState: { wipeHistoryOnExit: true },
+    mobileServerStatus: { listening: false },
+    pointerMode: 'stealth',
+    releaseOverride: '10.0.22631',
+    platformOverride: 'win32'
+  });
+  assert.equal(safeReport.ok, true);
+  assert.ok(safeReport.findings.every((item) => item.ok));
+
+  const riskyReport = await runPrivacyAudit({
+    appEnvironment: { hideFromScreenCapture: false },
+    appState: { wipeHistoryOnExit: false },
+    mobileServerStatus: { listening: true, allowLan: true, host: '0.0.0.0', port: 7823 },
+    pointerMode: 'system',
+    releaseOverride: '10.0.22631',
+    platformOverride: 'win32'
+  });
+  assert.equal(riskyReport.ok, false);
+  const byId = Object.fromEntries(riskyReport.findings.map((f) => [f.id, f]));
+  assert.equal(byId['screen-capture-protection'].severity, 'high');
+  assert.equal(byId['mobile-server-exposure'].severity, 'high');
+  assert.equal(byId['pointer-visibility'].severity, 'low');
+});
+
+test('createSessionTelemetry tracks in-memory counters and resets cleanly', () => {
+  let clock = 1000;
+  const telemetry = createSessionTelemetry({ now: () => clock });
+  telemetry.recordEvent('privacyAudits');
+  telemetry.recordEvent('unknownEvent');
+  clock = 2500;
+
+  const snap = telemetry.getSnapshot();
+  assert.equal(snap.startedAt, 1000);
+  assert.equal(snap.uptimeMs, 1500);
+  assert.equal(snap.counters.privacyAudits, 1);
+
+  telemetry.reset();
+  assert.equal(telemetry.getSnapshot().counters.privacyAudits, 0);
+});
+
+test('app-state refuses to write plaintext API secrets when safeStorage is unavailable', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'scorpion-noenc-test-'));
+  const mockApp = {
+    isPackaged: true,
+    getPath: () => tempDir
+  };
+  const unavailableStorage = {
+    isEncryptionAvailable: () => false
+  };
+
+  try {
+    const saved = saveAppState(mockApp, {
+      geminiApiKey: 'plain-secret-key',
+      assemblyAiApiKey: 'plain-aai-key'
+    }, { safeStorage: unavailableStorage });
+
+    // Kept in returned in-memory state, stripped from disk
+    assert.equal(saved.geminiApiKey, 'plain-secret-key');
+    const diskRaw = JSON.parse(fs.readFileSync(getAppStatePath(mockApp), 'utf8'));
+    assert.equal(diskRaw.geminiApiKey, null);
+    assert.equal(diskRaw.assemblyAiApiKey, null);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

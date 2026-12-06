@@ -155,7 +155,7 @@ function persistWindowsUserPath(binDir) {
 
 function httpsGetJson(url, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'Scorpion-App' } }, (res) => {
+    https.get(url, { headers: { 'User-Agent': 'Node-Fetch' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
         res.resume();
         resolve(httpsGetJson(res.headers.location, redirectsLeft - 1));
@@ -182,7 +182,7 @@ function httpsGetJson(url, redirectsLeft = 5) {
 
 function httpsDownloadBuffer(url, onProgress, redirectsLeft = 5) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'Scorpion-App' } }, (res) => {
+    https.get(url, { headers: { 'User-Agent': 'Node-Fetch' } }, (res) => {
       if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirectsLeft > 0) {
         res.resume();
         resolve(httpsDownloadBuffer(res.headers.location, onProgress, redirectsLeft - 1));

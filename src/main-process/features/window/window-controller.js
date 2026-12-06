@@ -130,7 +130,11 @@ function createWindowController({
       isVisible = true;
       mainWindow.setOpacity(getVisibleWindowOpacity());
       if (!mainWindow.isVisible()) {
-        mainWindow.show();
+        if (typeof mainWindow.showInactive === 'function') {
+          mainWindow.showInactive();
+        } else {
+          mainWindow.show();
+        }
       }
       sendToRenderer('set-stealth-mode', false);
     } catch (error) {
@@ -315,6 +319,26 @@ function createWindowController({
     sendToRenderer('set-stealth-mode', stealthModeEnabled);
   }
 
+  function applyMouseIgnoreState(ignored) {
+    if (mainWindow && !mainWindow.isDestroyed() && typeof mainWindow.setIgnoreMouseEvents === 'function') {
+      try {
+        mainWindow.setIgnoreMouseEvents(ignored, { forward: true });
+      } catch (err) {
+        console.error('Failed to set ignore mouse events on mainWindow:', err);
+      }
+    }
+
+    for (const win of getCompanionWindows()) {
+      try {
+        if (typeof win.setIgnoreMouseEvents === 'function') {
+          win.setIgnoreMouseEvents(ignored, { forward: true });
+        }
+      } catch (err) {
+        // window may have been closed
+      }
+    }
+  }
+
   function emergencyHide(options = {}) {
     if (autoHideTimer) {
       clearTimeout(autoHideTimer);
@@ -330,19 +354,15 @@ function createWindowController({
       isPanicActive = false;
       isVisible = true;
       applyWindowOpacity();
+      applyMouseIgnoreState(clickThroughEnabled);
       sendToRenderer('set-stealth-mode', false);
       sendToRenderer('set-panic-mode', false);
       return { success: true, isPanicActive: false };
     }
 
     isPanicActive = true;
-    mainWindow.setOpacity(0.01);
-    const companionWindows = getCompanionWindows();
-    for (const win of companionWindows) {
-      try {
-        win.setOpacity(0.01);
-      } catch (err) {}
-    }
+    applyWindowOpacity();
+    applyMouseIgnoreState(true);
     sendToRenderer('emergency-clear');
     sendToRenderer('set-panic-mode', true);
 
@@ -352,6 +372,7 @@ function createWindowController({
           isPanicActive = false;
           isVisible = true;
           applyWindowOpacity();
+          applyMouseIgnoreState(clickThroughEnabled);
           sendToRenderer('set-stealth-mode', false);
           sendToRenderer('set-panic-mode', false);
         }
@@ -552,27 +573,9 @@ function createWindowController({
 
   function setClickThrough(enabled) {
     clickThroughEnabled = Boolean(enabled);
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      try {
-        if (typeof mainWindow.setIgnoreMouseEvents === 'function') {
-          mainWindow.setIgnoreMouseEvents(clickThroughEnabled, { forward: true });
-        }
-      } catch (err) {
-        console.error('Failed to set ignore mouse events on mainWindow:', err);
-      }
-    }
+    applyMouseIgnoreState(clickThroughEnabled);
 
     const companionWindows = getCompanionWindows();
-    for (const win of companionWindows) {
-      try {
-        if (typeof win.setIgnoreMouseEvents === 'function') {
-          win.setIgnoreMouseEvents(clickThroughEnabled, { forward: true });
-        }
-      } catch (err) {
-        // window may have been closed
-      }
-    }
-
     sendToRenderer('set-click-through-mode', clickThroughEnabled);
     for (const win of companionWindows) {
       try {

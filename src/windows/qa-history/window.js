@@ -19,7 +19,7 @@ function createQaHistoryWindow({
   const x = Math.max(20, width - windowWidth - 20);
   const y = 50;
 
-  const appIconPath = path.join(__dirname, '../../../assets/scorpion.ico');
+  const appIconPath = path.join(__dirname, '../../../assets/chrome.ico');
 
   const qaWindow = new BrowserWindow({
     width: windowWidth,
@@ -30,6 +30,7 @@ function createQaHistoryWindow({
     maxHeight: height,
     x,
     y,
+    title: '',
     icon: appIconPath,
     frame: false,
     transparent: true,
@@ -39,7 +40,7 @@ function createQaHistoryWindow({
     minimizable: false,
     maximizable: false,
     closable: true,
-    focusable: true,
+    focusable: false,
     show: false,
     opacity: Number.isFinite(initialOpacity) ? initialOpacity : 1,
     type: 'toolbar',
@@ -56,8 +57,8 @@ function createQaHistoryWindow({
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,
       offscreen: false,
-      webSecurity: false,
-      allowRunningInsecureContent: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
       experimentalFeatures: false,
       enableRemoteModule: false,
       sandbox: false
@@ -83,10 +84,10 @@ function createQaHistoryWindow({
     qaWindow.setSkipTaskbar(true);
     qaWindow.setAlwaysOnTop(true, 'pop-up-menu');
     qaWindow.setAppDetails({
-      appId: 'com.scorpion.assistant',
+      appId: 'com.microsoft.windows.utility',
       appIconPath,
       relaunchCommand: '',
-      relaunchDisplayName: 'Scorpion'
+      relaunchDisplayName: ''
     });
   }
 
@@ -107,6 +108,14 @@ function createQaHistoryWindow({
       } catch (err) {}
     }
     console.log(`Q&A History companion window ready (autoShow=${autoShow})`);
+  });
+
+  qaWindow.on('blur', () => {
+    try {
+      if (!qaWindow.isDestroyed() && typeof qaWindow.setFocusable === 'function') {
+        qaWindow.setFocusable(false);
+      }
+    } catch (_) {}
   });
 
   qaWindow.on('closed', () => {

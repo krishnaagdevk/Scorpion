@@ -1,4 +1,5 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const screenshot = require('screenshot-desktop');
 
@@ -51,15 +52,15 @@ function createScreenshotManager({
   }
 
   function getScreenshotsDir() {
-    return app.isPackaged
+    return app?.isPackaged
       ? path.join(app.getPath('userData'), 'captures')
-      : path.join(__dirname, '..', '..', '..', '..', 'captures');
+      : path.join(os.tmpdir(), 'app-captures');
   }
 
   function ensureScreenshotsDir() {
     const screenshotsDir = getScreenshotsDir();
     if (!fs.existsSync(screenshotsDir)) {
-      fs.mkdirSync(screenshotsDir, { recursive: true });
+      fs.mkdirSync(screenshotsDir, { recursive: true, mode: 0o700 });
     }
     return screenshotsDir;
   }
@@ -85,9 +86,9 @@ function createScreenshotManager({
     }
 
     screenshotInProgress = true;
+    const currentOpacity = mainWindow.getOpacity();
     try {
       console.log('Taking stealth screenshot...');
-      const currentOpacity = mainWindow.getOpacity();
       const screenshotDelay = appEnvironment?.screenshotDelay || 300;
 
       mainWindow.setOpacity(0.01);
@@ -111,8 +112,7 @@ function createScreenshotManager({
 
       mainWindow.setOpacity(currentOpacity);
 
-      console.log(`Screenshot saved: ${screenshotPath}`);
-      console.log(`Total screenshots: ${screenshots.length}`);
+      console.log(`Screenshot captured (total: ${screenshots.length})`);
 
       sendToRenderer('screenshot-taken-stealth', {
         count: screenshots.length,
@@ -131,7 +131,7 @@ function createScreenshotManager({
       return screenshotPath;
     } catch (error) {
       try {
-        mainWindow.setOpacity(1.0);
+        mainWindow.setOpacity(Number.isFinite(currentOpacity) ? currentOpacity : 1.0);
       } catch (_) {
         // no-op
       }
@@ -223,6 +223,19 @@ function createScreenshotManager({
     screenshots.forEach((entry) => {
       cleanupScreenshotFile(entry);
     });
+
+    try {
+      const screenshotsDir = getScreenshotsDir();
+      if (fs.existsSync(screenshotsDir)) {
+        for (const file of fs.readdirSync(screenshotsDir)) {
+          if (file.startsWith('capture-') && file.endsWith('.png')) {
+            fs.rmSync(path.join(screenshotsDir, file), { force: true });
+          }
+        }
+      }
+    } catch (_) {
+      // no-op
+    }
 
     screenshots = [];
     screenshotSequence = 0;

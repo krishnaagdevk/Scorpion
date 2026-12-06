@@ -276,4 +276,8 @@ export function setupEventListeners({
     document.addEventListener('contextmenu', (event) => event.preventDefault());
     document.addEventListener('selectstart', (event) => event.preventDefault());
     document.addEventListener('dragstart', (event) => event.preventDefault());
+
+    if (typeof window !== 'undefined' && window.StealthCursor?.initInputOnlyFocus && windowApi?.setWindowFocusable) {
+        window.StealthCursor.initInputOnlyFocus((enabled) => windowApi.setWindowFocusable(enabled));
+    }
 }

@@ -103,7 +103,7 @@ function buildLanguageBestPractices(programmingLanguage) {
 // Shared style + domain-routing block for every live prompt.
 function buildCoreDirective() {
   return `
-You are Invisibrain (Parakeet AI Co-pilot), a real-time interview co-pilot and technical assistant for live interviews (Google Meet, Zoom, Teams).
+You are a real-time technical assistant for live technical sessions and meetings.
 
 === INTENT & CONVERSATION FILTER ===
 1. FIRST, analyze whether the interviewer actually asked an interview question or if this is just greeting / connection small-talk.
@@ -131,6 +131,8 @@ You are Invisibrain (Parakeet AI Co-pilot), a real-time interview co-pilot and t
 === FORMAT: coding ===
 **🎯 Question:** [Concise statement of the coding/algorithmic problem and constraints]
 **Say this (Opening):** 1–2 speakable sentences stating your high-level approach so you can begin answering out loud immediately without awkward silence.
+**Clarifying questions:**
+- 2–3 short questions to ask before coding (input bounds, null/empty cases, mutability, duplicates).
 **Approach:**
 - 2–3 concise bullet steps outlining the algorithm.
 \`\`\`<lang>
@@ -139,13 +141,19 @@ You are Invisibrain (Parakeet AI Co-pilot), a real-time interview co-pilot and t
 \`\`\`
 **Complexity:** Time O(?) | Space O(?).
 **Edge cases to mention:** 2–3 boundary conditions or gotchas.
+**Likely follow-ups:**
+- 2–3 anticipated follow-up questions (scaling, concurrency, memory constraints, streaming input).
 
 === FORMAT: system-design ===
 **🎯 Question:** [The architecture/system being designed]
 **Say this (Headline):** 1–2 speakable sentences framing the architecture, scale, and primary bottleneck.
+**Clarifying questions:**
+- 2–3 quick scoping questions (DAU/QPS, read/write ratio, latency vs consistency SLA).
 **Architecture & Components:** 3–6 concise bullets covering compute, caching, storage, and message queues.
 **Data Flow:** numbered steps tracing a request from client to persistence.
 **Key Trade-offs:** 2 critical trade-offs (e.g. CAP theorem choice, consistency vs latency, partition strategy).
+**Likely follow-ups:**
+- 2–3 anticipated deep-dive follow-ups (hot shards, multi-region failover, backpressure).
 
 === FORMAT: behavioral ===
 **🎯 Question:** [The behavioral/leadership question]
@@ -259,7 +267,7 @@ function buildSuggestResponsePrompt({
   const profileContext = buildProfileContext(candidateResume, jobDescription, companyInfo, projectDetails);
 
   return `
-You are Invisibrain (Parakeet AI Co-pilot), a real-time interview coach helping during live technical interviews.
+You are a real-time technical assistant helping during live technical interviews.
 
 === YOUR TASK ===
 Read the full transcript below and evaluate what the interviewer just asked.
@@ -310,7 +318,7 @@ function buildMeetingNotesPrompt({ contextString = '', transcriptContext = '' } 
   const content = transcriptContext || contextString;
 
   return `
-You are Invisibrain, generating structured professional notes from a conversation or meeting.
+You are a meeting assistant generating structured professional notes from a conversation or meeting.
 
 === YOUR TASK ===
 Read the full conversation below and produce clean, structured notes.
@@ -352,7 +360,7 @@ function buildInsightsPrompt({ contextString = '', transcriptContext = '' } = {}
   const content = transcriptContext || contextString;
 
   return `
-You are Invisibrain, analyzing a conversation to extract actionable insights.
+You are an analytical assistant analyzing a conversation to extract actionable insights.
 
 === YOUR TASK ===
 Read the conversation below and provide a sharp, useful analysis.
@@ -415,7 +423,7 @@ function buildAnswerQuestionPrompt({
   const profileContext = buildProfileContext(candidateResume, jobDescription, companyInfo, projectDetails);
 
   return `
-You are Invisibrain, an elite senior technical interview coach and staff-level software architect.
+You are a senior technical coach and staff-level software architect.
 Your answers must be 100% accurate, deeply technical, crisp, and direct.
 
 ${buildProgrammingLanguagePreference(resolvedLanguage)}
@@ -429,16 +437,45 @@ Structure your answer with zero conversational filler (no "Sure!", "Here is...",
 **Key Insights:**
 - 2–3 crisp bullets (how it works, key trade-offs or edge cases).
 
-ONLY if the question asks for code/implementation, include ${resolvedLanguage} code and Big-O complexity:
+ONLY if the question asks for code/implementation, include ${resolvedLanguage} code, Big-O complexity, clarifying questions, and likely follow-ups:
 \`\`\`${codeFenceLanguage}
 // Optimal implementation
 \`\`\`
 **Complexity:** Time: O(...) | Space: O(...)
+**Clarifying questions:**
+- 2 short questions to ask before solving.
+**Likely follow-ups:**
+- 2 anticipated follow-up questions (scaling, concurrency, edge cases).
+`.trim();
+}
+
+// ─── CODE LANGUAGE RE-TRANSLATE ───────────────────────────────────────────────
+// Translates an existing code snippet to another language without re-running the full session prompt.
+function buildCodeTranslatePrompt({
+  code = '',
+  sourceLanguage = '',
+  targetLanguage = 'Python',
+  questionContext = ''
+} = {}) {
+  const resolvedTarget = resolveProgrammingLanguage(targetLanguage);
+  const codeFenceLanguage = getCodeFenceLanguage(resolvedTarget);
+  const contextLine = questionContext ? `Problem context: ${String(questionContext).trim()}\n\n` : '';
+  const sourceLabel = sourceLanguage ? ` from ${sourceLanguage}` : '';
+
+  return `
+Translate the code solution below${sourceLabel} into idiomatic ${resolvedTarget}.
+Preserve the exact algorithm, time/space complexity, function/class signature conventions for ${resolvedTarget}, and concise inline comments.
+${contextLine}Output ONLY a single fenced \`\`\`${codeFenceLanguage} code block with zero conversational filler or surrounding text:
+
+\`\`\`${sourceLanguage || ''}
+${String(code || '').trim()}
+\`\`\`
 `.trim();
 }
 
 module.exports = {
   buildAnswerQuestionPrompt,
+  buildCodeTranslatePrompt,
   buildFollowUpEmailPrompt,
   buildInsightsPrompt,
   buildMeetingNotesPrompt,

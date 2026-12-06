@@ -84,7 +84,7 @@ const chatManualInput = document.getElementById('chat-manual-input');
 const chatManualSend = document.getElementById('chat-manual-send');
 const chatAutoScrollToggle = document.getElementById('chat-autoscroll-toggle');
 
-const AUTOSCROLL_STORAGE_KEY = 'open-cluely.autoScrollEnabled';
+const AUTOSCROLL_STORAGE_KEY = 'app.autoScrollEnabled';
 let autoScrollEnabledState = (() => {
     try {
         const raw = localStorage.getItem(AUTOSCROLL_STORAGE_KEY);
@@ -156,7 +156,7 @@ function paintMobileServerPill() {
     }
     lines.push('');
     lines.push('Click to copy URL. If the phone times out, run this once in elevated PowerShell:');
-    lines.push('  New-NetFirewallRule -DisplayName "Open-Cluely Mobile" -Direction Inbound -LocalPort 7823 -Protocol TCP -Action Allow -Profile Any');
+    lines.push('  New-NetFirewallRule -DisplayName "Local Companion" -Direction Inbound -LocalPort 7823 -Protocol TCP -Action Allow -Profile Any');
     mobileServerPill.setAttribute('data-tooltip', lines.join('\n'));
     mobileServerPill.removeAttribute('title');
 }
@@ -316,7 +316,7 @@ const systemChecksList = document.getElementById('system-checks-list');
 const settingsShortcutsList = document.getElementById('settings-shortcuts-list');
 
 // OA Mode state & handlers
-const OA_MODE_STORAGE_KEY = 'open-cluely.oaModeEnabled';
+const OA_MODE_STORAGE_KEY = 'app.oaModeEnabled';
 let oaModeEnabledState = (() => {
     try {
         const raw = localStorage.getItem(OA_MODE_STORAGE_KEY);
@@ -353,7 +353,7 @@ function paintOaModePill() {
 }
 
 // Parakeet Auto-Copilot state & handlers
-const AUTO_COPILOT_STORAGE_KEY = 'open-cluely.autoCopilotEnabled';
+const AUTO_COPILOT_STORAGE_KEY = 'app.autoCopilotEnabled';
 let autoCopilotEnabledState = (() => {
     try {
         const raw = localStorage.getItem(AUTO_COPILOT_STORAGE_KEY);

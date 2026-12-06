@@ -221,10 +221,93 @@ function initStealthCursor({
   };
 }
 
+function isTextEditableElement(el) {
+  if (!el || typeof el.closest !== 'function') return false;
+  const target = el.closest('textarea, select, input, [contenteditable="true"]');
+  if (!target) return false;
+  if (target.tagName === 'INPUT') {
+    const type = String(target.type || 'text').toLowerCase();
+    if (['checkbox', 'radio', 'range', 'button', 'submit', 'reset', 'color', 'file'].includes(type)) {
+      return false;
+    }
+  }
+  return !target.disabled && !target.readOnly;
+}
+
+/**
+ * Keeps overlay windows non-focusable during button/drag interactions and
+ * enables focus only while typing inside a text input/textarea/select.
+ */
+function initInputOnlyFocus(setFocusable) {
+  if (typeof setFocusable !== 'function' || typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
+    return () => {};
+  }
+
+  let focusActive = false;
+  const updateFocusable = (next) => {
+    const desired = Boolean(next);
+    if (focusActive === desired) {
+      return Promise.resolve();
+    }
+    focusActive = desired;
+    return Promise.resolve(setFocusable(desired)).catch(() => {});
+  };
+
+  const handlePointerDown = (event) => {
+    if (isTextEditableElement(event.target)) {
+      const target = event.target.closest('textarea, select, input, [contenteditable="true"]');
+      updateFocusable(true).then(() => {
+        try {
+          if (target && typeof target.focus === 'function') {
+            target.focus();
+          }
+        } catch (_) {}
+      });
+    } else if (focusActive) {
+      updateFocusable(false);
+    }
+  };
+
+  const handleFocusOut = (event) => {
+    if (!isTextEditableElement(event.relatedTarget)) {
+      updateFocusable(false);
+    }
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'Escape' && isTextEditableElement(document.activeElement)) {
+      try {
+        document.activeElement.blur();
+      } catch (_) {}
+      updateFocusable(false);
+    }
+  };
+
+  const handleWindowBlur = () => {
+    focusActive = false;
+  };
+
+  document.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
+  document.addEventListener('focusout', handleFocusOut, { capture: true, passive: true });
+  document.addEventListener('keydown', handleKeyDown, { capture: true, passive: true });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('blur', handleWindowBlur);
+  }
+
+  return () => {
+    document.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+    document.removeEventListener('focusout', handleFocusOut, { capture: true });
+    document.removeEventListener('keydown', handleKeyDown, { capture: true });
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('blur', handleWindowBlur);
+    }
+  };
+}
+
 if (typeof window !== 'undefined') {
-  window.StealthCursor = { initStealthCursor };
+  window.StealthCursor = { initStealthCursor, initInputOnlyFocus };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { initStealthCursor };
+  module.exports = { initStealthCursor, initInputOnlyFocus, isTextEditableElement };
 }

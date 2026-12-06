@@ -1,4 +1,5 @@
 const { createStreamForwarder } = require('../../shared/stream-forwarder');
+const { buildCodeTranslatePrompt } = require('../../../services/ai/prompts');
 function registerAssistantIpc({
   ipcMain,
   screenshotManager,
@@ -196,6 +197,33 @@ function registerAssistantIpc({
 
   ipcMain.handle('set-window-bounds', (_event, nextBounds) => {
     return windowController.setWindowBounds(nextBounds);
+  });
+
+  ipcMain.handle('set-window-focusable', (event, enabled) => {
+    const { BrowserWindow } = require('electron');
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!win || win.isDestroyed()) {
+      return { success: false };
+    }
+
+    const shouldFocus = Boolean(enabled);
+    if (shouldFocus) {
+      if (typeof win.setFocusable === 'function') {
+        win.setFocusable(true);
+      }
+      if (typeof win.focus === 'function') {
+        win.focus();
+      }
+    } else {
+      if (typeof win.blur === 'function' && typeof win.isFocused === 'function' && win.isFocused()) {
+        win.blur();
+      }
+      if (typeof win.setFocusable === 'function') {
+        win.setFocusable(false);
+      }
+    }
+
+    return { success: true, focusable: shouldFocus };
   });
 
   ipcMain.handle('move-window-by', (event, { deltaX, deltaY } = {}) => {
@@ -753,6 +781,91 @@ function registerAssistantIpc({
     } catch (error) {
       console.error('Error getting history:', error);
       return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('translate-code-snippet', async (_event, payload = {}) => {
+    try {
+      const code = String(payload?.code || '').trim();
+      const targetLanguage = String(payload?.targetLanguage || 'Python').trim();
+      const sourceLanguage = String(payload?.sourceLanguage || '').trim();
+      const questionContext = String(payload?.questionContext || '').trim();
+      if (!code) {
+        return { success: false, error: 'No code snippet provided' };
+      }
+      if (geminiRuntime.getActiveAiProvider() === 'gemini' && !geminiRuntime.hasApiKeys()) {
+        throw new Error('No Gemini API key configured. Add it in Settings.');
+      }
+      const prompt = buildCodeTranslatePrompt({
+        code,
+        sourceLanguage,
+        targetLanguage,
+        questionContext
+      });
+      const result = await geminiRuntime.executeWithKeyFailover((service) => {
+        if (!service || typeof service.generateText !== 'function') {
+          throw new Error('AI service not initialized');
+        }
+        return service.generateText(prompt);
+      });
+      const text = String(result?.text || result || '').trim();
+      const fenceMatch = text.match(/```([a-zA-Z0-9_\-+]*)\r?\n([\s\S]*?)```/);
+      return {
+        success: true,
+        lang: (fenceMatch?.[1] || targetLanguage).trim(),
+        code: (fenceMatch?.[2] || text).trim()
+      };
+    } catch (error) {
+      return { success: false, error: mapGeminiErrorMessage(error, 'Code translation failed') };
+    }
+  });
+
+  ipcMain.handle('ask-follow-up-question', async (_event, payload = {}) => {
+    const question = String(payload?.question || '').trim();
+    if (!question) {
+      return { success: false, error: 'Empty follow-up question' };
+    }
+    const qaId = qaManager?.recordQuestion?.({
+      question,
+      source: 'manual',
+      isEvaluating: true
+    });
+    try {
+      if (geminiRuntime.getActiveAiProvider() === 'gemini' && !geminiRuntime.hasApiKeys()) {
+        throw new Error('No Gemini API key configured. Add it in Settings.');
+      }
+      const appState = typeof getAppState === 'function' ? getAppState() : null;
+      const parentContext = payload?.parentQuestion
+        ? `Previous question: ${payload.parentQuestion}\nPrevious answer summary: ${String(payload.parentAnswer || '').slice(0, 600)}`
+        : '';
+      const onChunk = createStreamForwarder(({ text }) => {
+        if (qaId && qaManager?.appendChunk) {
+          qaManager.appendChunk(qaId, text);
+        }
+      });
+      const answer = await geminiRuntime.executeWithKeyFailover((service) => {
+        if (!service) {
+          throw new Error('AI service not initialized');
+        }
+        return service.answerQuestion(question, {
+          contextString: parentContext,
+          candidateResume: appState?.candidateResume || '',
+          jobDescription: appState?.jobDescription || '',
+          companyInfo: appState?.companyInfo || '',
+          projectDetails: appState?.projectDetails || '',
+          onChunk
+        });
+      });
+      if (qaId && qaManager?.finalizeAnswer) {
+        qaManager.finalizeAnswer(qaId, answer);
+      }
+      return { success: true, id: qaId, answer };
+    } catch (error) {
+      const msg = mapGeminiErrorMessage(error, 'Follow-up failed');
+      if (qaId && qaManager?.finalizeAnswer) {
+        qaManager.finalizeAnswer(qaId, `Error: ${msg}`);
+      }
+      return { success: false, error: msg };
     }
   });
 }

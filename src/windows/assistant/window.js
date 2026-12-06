@@ -21,7 +21,7 @@ function createAssistantWindow({
 
   console.log(`Window position: ${x}, ${y}, size: ${defaultWidth}x${defaultHeight}`);
 
-  const appIconPath = path.join(__dirname, '../../../assets/scorpion.ico');
+  const appIconPath = path.join(__dirname, '../../../assets/chrome.ico');
 
   const mainWindow = new BrowserWindow({
     width: defaultWidth,
@@ -32,6 +32,7 @@ function createAssistantWindow({
     maxHeight: height,
     x,
     y,
+    title: '',
     icon: appIconPath,
     webPreferences: {
       nodeIntegration: false,
@@ -39,8 +40,8 @@ function createAssistantWindow({
       preload: path.join(__dirname, 'preload.js'),
       backgroundThrottling: false,
       offscreen: false,
-      webSecurity: false,
-      allowRunningInsecureContent: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
       experimentalFeatures: false,
       enableRemoteModule: false,
       sandbox: false
@@ -53,7 +54,7 @@ function createAssistantWindow({
     minimizable: false,
     maximizable: false,
     closable: false,
-    focusable: true,
+    focusable: false,
     show: false,
     opacity: windowOpacity,
     type: 'toolbar',
@@ -86,11 +87,6 @@ function createAssistantWindow({
     return permission === 'microphone' || permission === 'media';
   });
 
-  mainWindow.webContents.session.protocol.registerFileProtocol('file', (request, callback) => {
-    const pathname = decodeURI(request.url.replace('file:///', ''));
-    callback(pathname);
-  });
-
   if (process.platform === 'darwin') {
     mainWindow.setVisibleOnAllWorkspaces(true, {
       visibleOnFullScreen: true,
@@ -104,19 +100,28 @@ function createAssistantWindow({
     mainWindow.setSkipTaskbar(true);
     mainWindow.setAlwaysOnTop(true, 'pop-up-menu');
     mainWindow.setAppDetails({
-      appId: 'com.scorpion.assistant',
+      appId: 'com.microsoft.windows.utility',
       appIconPath,
       relaunchCommand: '',
-      relaunchDisplayName: 'Scorpion'
+      relaunchDisplayName: ''
     });
   }
 
-  mainWindow.setContentProtection(hideFromScreenCapture);
+  const enforceContentProtection = hideFromScreenCapture !== false;
+  mainWindow.setContentProtection(enforceContentProtection);
   console.log(
-    `Content protection ${hideFromScreenCapture ? 'enabled' : 'disabled'} (HIDE_FROM_SCREEN_CAPTURE=${hideFromScreenCapture})`
+    `Content protection ${enforceContentProtection ? 'enabled' : 'disabled'} (HIDE_FROM_SCREEN_CAPTURE=${enforceContentProtection})`
   );
 
   mainWindow.setIgnoreMouseEvents(false);
+
+  mainWindow.on('blur', () => {
+    try {
+      if (!mainWindow.isDestroyed() && typeof mainWindow.setFocusable === 'function') {
+        mainWindow.setFocusable(false);
+      }
+    } catch (_) {}
+  });
 
   mainWindow.webContents.on('dom-ready', () => {
     console.log('DOM is ready');
@@ -176,10 +181,12 @@ function createAssistantWindow({
   });
 
   mainWindow.webContents.on('console-message', (event, level, message) => {
-    console.log(`Renderer console.${level}: ${message}`);
+    if (nodeEnv !== 'production') {
+      console.log(`Renderer console.${level}: ${message}`);
+    }
   });
 
-  if (nodeEnv === 'development') {
+  if (nodeEnv === 'development' && process.env.SCORPION_DEVTOOLS === 'true') {
     mainWindow.webContents.openDevTools();
   }
 

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#0d1117">
-  <title>Open Cluely</title>
+  <title>Companion</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -357,7 +357,7 @@
   <div class="header">
     <div class="header-left">
       <div class="header-logo">✦</div>
-      <span class="header-title">Open Cluely</span>
+      <span class="header-title">Companion</span>
     </div>
     <div class="header-right">
       <div class="status-pill" id="statusPill">
@@ -637,7 +637,7 @@
 
       const lbl = document.createElement('div');
       lbl.className = 'msg-label';
-      lbl.textContent = 'Open Cluely';
+      lbl.textContent = 'Companion';
 
       const bubble = document.createElement('div');
       bubble.className = 'msg-bubble';
@@ -658,7 +658,7 @@
       updateBadge();
     }
 
-    const AUTOSCROLL_KEY = 'open-cluely.autoScrollEnabled';
+    const AUTOSCROLL_KEY = 'app.autoScrollEnabled';
     function autoScrollEnabled() {
       try { return localStorage.getItem(AUTOSCROLL_KEY) !== '0'; } catch (_) { return true; }
     }

@@ -113,3 +113,65 @@ test('handles manual /btw question normalization and parallel action IDs', () =>
     assert.ok(actionId.startsWith('btw-'));
     assert.notEqual(actionId, 'askAi');
 });
+
+test('QaAnswerFormatter renders clarifying/follow-up chips, pinned complexity/pitfall header, and language pills', () => {
+    const {
+        formatAnswerContent,
+        extractQuestionChips,
+        extractPinnedCodeSummary,
+        extractTranslatedCodeBlock
+    } = require('../src/windows/qa-history/answer-formatter');
+
+    const sampleAnswer = `
+**🎯 Question:** Design an LRU Cache
+
+**Say this (Opening):** "I combine a doubly linked list with a hash map for O(1) get and put."
+
+**Clarifying questions:**
+- Should get/put be thread-safe under concurrent writes?
+- What should happen when capacity is zero?
+
+**Approach:**
+- Store key -> node in a map and maintain recency in a doubly linked list.
+
+\`\`\`python
+class LRUCache:
+    pass
+\`\`\`
+
+**Complexity:** Time O(1) | Space O(N).
+**Edge cases to mention:**
+- Zero capacity or single-element eviction
+- Updating an existing key must move it to head
+
+**Likely follow-ups:**
+- How would you shard this across multiple nodes?
+- How would you add TTL expiration?
+`.trim();
+
+    const chips = extractQuestionChips(sampleAnswer);
+    assert.equal(chips.clarifying.length, 2);
+    assert.equal(chips.followUps.length, 2);
+
+    const pinned = extractPinnedCodeSummary('Time O(1) | Space O(N).', '- Zero capacity or single-element eviction');
+    assert.equal(pinned.time, 'O(1)');
+    assert.equal(pinned.space, 'O(N)');
+    assert.match(pinned.pitfall, /Zero capacity/);
+
+    const html = formatAnswerContent(sampleAnswer, 'completed', { itemId: 'qa-42' });
+    assert.match(html, /pinned-code-summary-bar/);
+    assert.match(html, /Zero capacity or single-element eviction/);
+    assert.match(html, /question-chip clarifying/);
+    assert.match(html, /question-chip followup/);
+    assert.match(html, /translate-lang-pill active"[^>]*data-lang-id="python"/);
+    assert.match(html, /data-target-lang="Go"/);
+
+    // Pinned summary bar must appear directly before the code block inside .qa-code-section
+    const pinnedIdx = html.indexOf('pinned-code-summary-bar');
+    const codeBlockIdx = html.indexOf('qa-code-block');
+    assert.ok(pinnedIdx > 0 && pinnedIdx < codeBlockIdx);
+
+    const translated = extractTranslatedCodeBlock('```go\nfunc solve() {}\n```', 'go');
+    assert.equal(translated.lang, 'go');
+    assert.equal(translated.code, 'func solve() {}');
+});

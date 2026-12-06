@@ -8,6 +8,10 @@ function logStartupConfiguration({
   programmingLanguages,
   defaultProgrammingLanguage
 }) {
+  if (appEnvironment?.nodeEnv === 'production') {
+    return;
+  }
+
   const geminiApiKey = typeof appState?.geminiApiKey === 'string' ? appState.geminiApiKey : '';
   const assemblyAiApiKey = typeof appState?.assemblyAiApiKey === 'string' ? appState.assemblyAiApiKey : '';
   const geminiApiKeyCount = geminiApiKey

@@ -167,7 +167,10 @@ async function checkSttEngine(appState = {}) {
 
 async function checkWorkspaceCache(app) {
   try {
-    const cacheDir = path.join(process.cwd(), 'cache');
+    const baseDir = (app && typeof app.getPath === 'function')
+      ? app.getPath('userData')
+      : os.tmpdir();
+    const cacheDir = path.join(baseDir, 'cache');
     if (!fs.existsSync(cacheDir)) {
       fs.mkdirSync(cacheDir, { recursive: true });
     }
