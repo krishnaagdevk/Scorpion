@@ -466,13 +466,17 @@
 
     // ── WebSocket connection ──────────────────────────────────────────────────
 
+    // Token arrives once in the URL; the server also sets an HttpOnly cookie, so
+    // strip it from the address bar/history and fall back to the cookie on reload.
+    const SESSION_TOKEN = new URLSearchParams(location.search).get('token') || '';
+    if (SESSION_TOKEN) history.replaceState(null, '', location.pathname);
+
     function connect() {
       clearTimeout(reconnectTimer);
 
       try {
         const wsScheme = location.protocol === 'https:' ? 'wss' : 'ws';
-        const token = new URLSearchParams(location.search).get('token') || '';
-        const tokenParam = token ? `/?token=${encodeURIComponent(token)}` : '';
+        const tokenParam = SESSION_TOKEN ? `/?token=${encodeURIComponent(SESSION_TOKEN)}` : '';
         ws = new WebSocket(`${wsScheme}://${location.host}${tokenParam}`);
       } catch (err) {
         scheduleReconnect();

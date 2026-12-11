@@ -191,7 +191,12 @@ function registerAssistantIpc({
     return screenshotManager.getScreenshotsCount();
   });
 
-  ipcMain.handle('get-window-bounds', () => {
+  ipcMain.handle('get-window-bounds', (event) => {
+    const { BrowserWindow } = require('electron');
+    const win = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+    if (win && !win.isDestroyed()) {
+      return win.getBounds();
+    }
     return windowController.getWindowBounds();
   });
 
@@ -226,15 +231,31 @@ function registerAssistantIpc({
     return { success: true, focusable: shouldFocus };
   });
 
-  ipcMain.handle('move-window-by', (event, { deltaX, deltaY } = {}) => {
+  ipcMain.handle('copy-to-clipboard', (_event, text) => {
+    try {
+      const { clipboard } = require('electron');
+      clipboard.writeText(String(text ?? ''));
+      return { success: true };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('move-window-by', (event, { deltaX, deltaY, width, height } = {}) => {
     const { BrowserWindow } = require('electron');
     const win = BrowserWindow.fromWebContents(event.sender);
     if (win && !win.isDestroyed()) {
-      const [x, y] = win.getPosition();
-      const nextX = Math.round(x + (Number(deltaX) || 0));
-      const nextY = Math.round(y + (Number(deltaY) || 0));
-      win.setPosition(nextX, nextY);
-      return { success: true, x: nextX, y: nextY };
+      const bounds = win.getBounds();
+      const nextX = Math.round(bounds.x + (Number(deltaX) || 0));
+      const nextY = Math.round(bounds.y + (Number(deltaY) || 0));
+      const lockedWidth = Number.isFinite(Number(width)) && Number(width) > 0
+        ? Math.round(Number(width))
+        : bounds.width;
+      const lockedHeight = Number.isFinite(Number(height)) && Number(height) > 0
+        ? Math.round(Number(height))
+        : bounds.height;
+      win.setBounds({ x: nextX, y: nextY, width: lockedWidth, height: lockedHeight }, false);
+      return { success: true, x: nextX, y: nextY, width: lockedWidth, height: lockedHeight };
     }
     return { success: false };
   });
@@ -780,6 +801,16 @@ function registerAssistantIpc({
       return { success: true, history: geminiService.conversationHistory };
     } catch (error) {
       console.error('Error getting history:', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('cancel-ai-request', () => {
+    try {
+      geminiRuntime.cancelActiveRequests?.();
+      sendToRenderer('ai-stream-end', { cancelled: true });
+      return { success: true };
+    } catch (error) {
       return { success: false, error: error.message };
     }
   });

@@ -8,8 +8,8 @@ export function sourceLabel(source) {
 
 export function createTranscriptionSourceState() {
   const selectedSources = {
-    system: true,
-    mic: false
+    system: false,
+    mic: true
   };
 
   const sourceStatuses = {

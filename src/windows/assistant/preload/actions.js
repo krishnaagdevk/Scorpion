@@ -74,6 +74,12 @@ function createInvokeActions(ipcRenderer) {
       fallback: (error) => ({ success: false, error: error.message })
     }),
 
+    cancelAiRequest: invokeWithFallback(ipcRenderer, {
+      channel: 'cancel-ai-request',
+      label: 'cancelAiRequest',
+      fallback: () => ({ success: false })
+    }),
+
     clearStealth: invokeWithFallback(ipcRenderer, {
       channel: 'clear-stealth',
       label: 'clearStealth',
@@ -107,7 +113,11 @@ function createInvokeActions(ipcRenderer) {
     moveWindowBy: invokeWithFallback(ipcRenderer, {
       channel: 'move-window-by',
       label: 'moveWindowBy',
-      transformArgs: (args) => [{ deltaX: args[0], deltaY: args[1] }],
+      transformArgs: (args) => [{
+        deltaX: args[0],
+        deltaY: args[1],
+        ...(args[2] && typeof args[2] === 'object' ? args[2] : {})
+      }],
       fallback: (error) => ({ success: false, error: error.message })
     }),
 
@@ -214,10 +224,52 @@ function createInvokeActions(ipcRenderer) {
       fallback: (error) => ({ success: false, error: error.message, models: [], entries: [] })
     }),
 
+    getLicenseStatus: invokeWithFallback(ipcRenderer, {
+      channel: 'license-get-status',
+      label: 'getLicenseStatus',
+      fallback: () => ({ enforced: false, unlocked: true })
+    }),
+
+    refreshLicense: invokeWithFallback(ipcRenderer, {
+      channel: 'license-refresh',
+      label: 'refreshLicense',
+      fallback: () => ({ enforced: false, unlocked: true })
+    }),
+
+    startLicenseGate: invokeWithFallback(ipcRenderer, {
+      channel: 'license-start-gate',
+      label: 'startLicenseGate',
+      fallback: (error) => ({ success: false, error: error.message })
+    }),
+
+    redeemLicenseCode: invokeWithFallback(ipcRenderer, {
+      channel: 'license-redeem',
+      label: 'redeemLicenseCode',
+      fallback: (error) => ({ success: false, error: error.message })
+    }),
+
+    getCliStatus: invokeWithFallback(ipcRenderer, {
+      channel: 'get-cli-status',
+      label: 'getCliStatus',
+      fallback: () => ({ antigravity: false, opencode: false })
+    }),
+
+    installAntigravityCli: invokeWithFallback(ipcRenderer, {
+      channel: 'install-antigravity-cli',
+      label: 'installAntigravityCli',
+      fallback: (error) => ({ success: false, error: error.message })
+    }),
+
     ensureOpenCodeReady: invokeWithFallback(ipcRenderer, {
       channel: 'ensure-opencode-ready',
       label: 'ensureOpenCodeReady',
       fallback: (error) => ({ success: false, error: error.message, entries: [], freeModels: [] })
+    }),
+
+    fetchOllamaModels: invokeWithFallback(ipcRenderer, {
+      channel: 'fetch-ollama-models',
+      label: 'fetchOllamaModels',
+      fallback: (error) => ({ success: false, error: error.message, models: [] })
     }),
 
     setThemePreference: invokeWithFallback(ipcRenderer, {
@@ -269,10 +321,28 @@ function createInvokeActions(ipcRenderer) {
       fallback: (error) => ({ success: false, error: error.message })
     }),
 
+    deleteQaItem: invokeWithFallback(ipcRenderer, {
+      channel: 'delete-qa-item',
+      label: 'deleteQaItem',
+      fallback: (error) => ({ success: false, error: error.message })
+    }),
+
+    restoreQaItems: invokeWithFallback(ipcRenderer, {
+      channel: 'restore-qa-items',
+      label: 'restoreQaItems',
+      fallback: (error) => ({ success: false, error: error.message })
+    }),
+
     getQaWindowStatus: invokeWithFallback(ipcRenderer, {
       channel: 'qa-window-get-status',
       label: 'getQaWindowStatus',
       fallback: () => ({ isOpen: false, count: 0 })
+    }),
+
+    copyToClipboard: invokeWithFallback(ipcRenderer, {
+      channel: 'copy-to-clipboard',
+      label: 'copyToClipboard',
+      fallback: (error) => ({ success: false, error: error.message })
     })
   };
 }

@@ -227,3 +227,87 @@ test('initInputOnlyFocus enables focus only for text-editable targets and resets
     global.window = originalWin;
   }
 });
+
+test('initSelectionCopySupport enables temporary focus for non-empty selection, copies on Ctrl+C, and restores stealth focus', async () => {
+  const { initSelectionCopySupport } = require('../src/windows/common/stealth-cursor');
+  const docHandlers = {};
+  const winHandlers = {};
+  const originalDoc = global.document;
+  const originalWin = global.window;
+
+  const focusableCalls = [];
+  const copiedTexts = [];
+  let selectedString = '';
+  let rangesCleared = false;
+
+  global.document = {
+    activeElement: null,
+    addEventListener: (type, fn) => {
+      docHandlers[type] = fn;
+    },
+    removeEventListener: (type) => {
+      delete docHandlers[type];
+    }
+  };
+
+  global.window = {
+    addEventListener: (type, fn) => {
+      winHandlers[type] = fn;
+    },
+    removeEventListener: (type) => {
+      delete winHandlers[type];
+    },
+    getSelection: () => ({
+      toString: () => selectedString,
+      removeAllRanges: () => {
+        rangesCleared = true;
+        selectedString = '';
+      }
+    })
+  };
+
+  try {
+    const cleanup = initSelectionCopySupport({
+      setFocusable: (enabled) => focusableCalls.push(enabled),
+      writeTextToClipboard: async (text) => {
+        copiedTexts.push(text);
+      }
+    });
+
+    // Empty pointerup does not enable focus
+    docHandlers.pointerup();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(focusableCalls, []);
+
+    // Non-empty selection enables temporary focus and Ctrl+C copies exact selection
+    selectedString = 'binary search O(log n)';
+    docHandlers.pointerup();
+    await new Promise((r) => setTimeout(r, 10));
+    assert.deepEqual(focusableCalls, [true]);
+
+    let prevented = false;
+    docHandlers.keydown({
+      key: 'c',
+      ctrlKey: true,
+      metaKey: false,
+      shiftKey: false,
+      altKey: false,
+      preventDefault: () => {
+        prevented = true;
+      }
+    });
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(prevented, true);
+    assert.deepEqual(copiedTexts, ['binary search O(log n)']);
+
+    // Escape clears selection and restores non-focusable stealth mode
+    docHandlers.keydown({ key: 'Escape' });
+    assert.equal(rangesCleared, true);
+    assert.deepEqual(focusableCalls, [true, false]);
+
+    cleanup();
+  } finally {
+    global.document = originalDoc;
+    global.window = originalWin;
+  }
+});

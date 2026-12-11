@@ -1,0 +1,1619 @@
+{
+  "version": "1.0.0",
+  "project": {
+    "name": "Scorpion",
+    "languages": [
+      "javascript"
+    ],
+    "frameworks": [
+      "Electron"
+    ],
+    "description": "Scorpion - AI Technical Interview & Meeting Assistant",
+    "analyzedAt": "2026-11-28T04:08:21.790Z",
+    "gitCommitHash": "52f3f8146fcdd8097cbee3b2c1bb84cec2cb74b0"
+  },
+  "nodes": [
+    {
+      "id": "file:.env.example",
+      "type": "file",
+      "name": ".env.example",
+      "filePath": ".env.example",
+      "summary": "config file (config, 20 lines)",
+      "tags": [
+        "config",
+        "config",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        20
+      ]
+    },
+    {
+      "id": "file:.npmrc",
+      "type": "file",
+      "name": ".npmrc",
+      "filePath": ".npmrc",
+      "summary": "code file (unknown, 2 lines)",
+      "tags": [
+        "unknown",
+        "code",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        2
+      ]
+    },
+    {
+      "id": "file:BUILD_INSTRUCTIONS.md",
+      "type": "file",
+      "name": "BUILD_INSTRUCTIONS.md",
+      "filePath": "BUILD_INSTRUCTIONS.md",
+      "summary": "docs file (markdown, 252 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        252
+      ]
+    },
+    {
+      "id": "file:CONTRIBUTING.md",
+      "type": "file",
+      "name": "CONTRIBUTING.md",
+      "filePath": "CONTRIBUTING.md",
+      "summary": "docs file (markdown, 99 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        99
+      ]
+    },
+    {
+      "id": "file:README.md",
+      "type": "file",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "docs file (markdown, 206 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        206
+      ]
+    },
+    {
+      "id": "file:SETUP-VOSK.md",
+      "type": "file",
+      "name": "SETUP-VOSK.md",
+      "filePath": "SETUP-VOSK.md",
+      "summary": "docs file (markdown, 146 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        146
+      ]
+    },
+    {
+      "id": "file:assets/README.md",
+      "type": "file",
+      "name": "README.md",
+      "filePath": "assets/README.md",
+      "summary": "docs file (markdown, 87 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        87
+      ]
+    },
+    {
+      "id": "file:docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md",
+      "type": "file",
+      "name": "2026-04-29-mobile-server-and-transcript-fixes.md",
+      "filePath": "docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md",
+      "summary": "docs file (markdown, 589 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        589
+      ]
+    },
+    {
+      "id": "file:notes.md",
+      "type": "file",
+      "name": "notes.md",
+      "filePath": "notes.md",
+      "summary": "docs file (markdown, 357 lines)",
+      "tags": [
+        "markdown",
+        "docs",
+        "config"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        357
+      ]
+    },
+    {
+      "id": "file:package.json",
+      "type": "file",
+      "name": "package.json",
+      "filePath": "package.json",
+      "summary": "config file (json, 97 lines)",
+      "tags": [
+        "json",
+        "config",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        97
+      ]
+    },
+    {
+      "id": "file:pnpm-workspace.yaml",
+      "type": "file",
+      "name": "pnpm-workspace.yaml",
+      "filePath": "pnpm-workspace.yaml",
+      "summary": "config file (yaml, 4 lines)",
+      "tags": [
+        "yaml",
+        "config",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        4
+      ]
+    },
+    {
+      "id": "file:scripts/fetch-gemini-models.js",
+      "type": "file",
+      "name": "fetch-gemini-models.js",
+      "filePath": "scripts/fetch-gemini-models.js",
+      "summary": "code file (javascript, 186 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tooling"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        186
+      ]
+    },
+    {
+      "id": "file:scripts/png-to-ico.js",
+      "type": "file",
+      "name": "png-to-ico.js",
+      "filePath": "scripts/png-to-ico.js",
+      "summary": "code file (javascript, 40 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tooling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        40
+      ]
+    },
+    {
+      "id": "file:scripts/run-build.js",
+      "type": "file",
+      "name": "run-build.js",
+      "filePath": "scripts/run-build.js",
+      "summary": "code file (javascript, 71 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tooling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        71
+      ]
+    },
+    {
+      "id": "file:scripts/run-electron.js",
+      "type": "file",
+      "name": "run-electron.js",
+      "filePath": "scripts/run-electron.js",
+      "summary": "code file (javascript, 28 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tooling"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        28
+      ]
+    },
+    {
+      "id": "file:src/bootstrap/environment.js",
+      "type": "file",
+      "name": "environment.js",
+      "filePath": "src/bootstrap/environment.js",
+      "summary": "code file (javascript, 169 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "config"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        169
+      ]
+    },
+    {
+      "id": "file:src/config.js",
+      "type": "file",
+      "name": "config.js",
+      "filePath": "src/config.js",
+      "summary": "code file (javascript, 504 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "config"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        504
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/assistant/gemini-runtime.js",
+      "type": "file",
+      "name": "gemini-runtime.js",
+      "filePath": "src/main-process/features/assistant/gemini-runtime.js",
+      "summary": "code file (javascript, 887 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        887
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/assistant/ipc.js",
+      "type": "file",
+      "name": "ipc.js",
+      "filePath": "src/main-process/features/assistant/ipc.js",
+      "summary": "code file (javascript, 692 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        692
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/assistant/screenshot-manager.js",
+      "type": "file",
+      "name": "screenshot-manager.js",
+      "filePath": "src/main-process/features/assistant/screenshot-manager.js",
+      "summary": "code file (javascript, 204 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        204
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/mobile-server/mobile.html",
+      "type": "file",
+      "name": "mobile.html",
+      "filePath": "src/main-process/features/mobile-server/mobile.html",
+      "summary": "markup file (html, 709 lines)",
+      "tags": [
+        "html",
+        "markup",
+        "main-process"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        709
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/mobile-server/server.js",
+      "type": "file",
+      "name": "server.js",
+      "filePath": "src/main-process/features/mobile-server/server.js",
+      "summary": "code file (javascript, 305 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        305
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/qa-history/qa-manager.js",
+      "type": "file",
+      "name": "qa-manager.js",
+      "filePath": "src/main-process/features/qa-history/qa-manager.js",
+      "summary": "code file (javascript, 299 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        299
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/settings/ipc.js",
+      "type": "file",
+      "name": "ipc.js",
+      "filePath": "src/main-process/features/settings/ipc.js",
+      "summary": "code file (javascript, 263 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        263
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/window/window-constants.js",
+      "type": "file",
+      "name": "window-constants.js",
+      "filePath": "src/main-process/features/window/window-constants.js",
+      "summary": "code file (javascript, 19 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        19
+      ]
+    },
+    {
+      "id": "file:src/main-process/features/window/window-controller.js",
+      "type": "file",
+      "name": "window-controller.js",
+      "filePath": "src/main-process/features/window/window-controller.js",
+      "summary": "code file (javascript, 832 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        832
+      ]
+    },
+    {
+      "id": "file:src/main-process/shared/safe-send.js",
+      "type": "file",
+      "name": "safe-send.js",
+      "filePath": "src/main-process/shared/safe-send.js",
+      "summary": "code file (javascript, 30 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        30
+      ]
+    },
+    {
+      "id": "file:src/main-process/start-application.js",
+      "type": "file",
+      "name": "start-application.js",
+      "filePath": "src/main-process/start-application.js",
+      "summary": "code file (javascript, 443 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        443
+      ]
+    },
+    {
+      "id": "file:src/main-process/startup-logging.js",
+      "type": "file",
+      "name": "startup-logging.js",
+      "filePath": "src/main-process/startup-logging.js",
+      "summary": "code file (javascript, 41 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "main-process"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        41
+      ]
+    },
+    {
+      "id": "file:src/main.js",
+      "type": "file",
+      "name": "main.js",
+      "filePath": "src/main.js",
+      "summary": "code file (javascript, 10 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "config"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        10
+      ]
+    },
+    {
+      "id": "file:src/services/ai/antigravity-service.js",
+      "type": "file",
+      "name": "antigravity-service.js",
+      "filePath": "src/services/ai/antigravity-service.js",
+      "summary": "code file (javascript, 722 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        722
+      ]
+    },
+    {
+      "id": "file:src/services/ai/cli-agent-service.js",
+      "type": "file",
+      "name": "cli-agent-service.js",
+      "filePath": "src/services/ai/cli-agent-service.js",
+      "summary": "code file (javascript, 328 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        328
+      ]
+    },
+    {
+      "id": "file:src/services/ai/gemini-service.js",
+      "type": "file",
+      "name": "gemini-service.js",
+      "filePath": "src/services/ai/gemini-service.js",
+      "summary": "code file (javascript, 459 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        459
+      ]
+    },
+    {
+      "id": "file:src/services/ai/ollama-service.js",
+      "type": "file",
+      "name": "ollama-service.js",
+      "filePath": "src/services/ai/ollama-service.js",
+      "summary": "code file (javascript, 464 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        464
+      ]
+    },
+    {
+      "id": "file:src/services/ai/opencode-installer.js",
+      "type": "file",
+      "name": "opencode-installer.js",
+      "filePath": "src/services/ai/opencode-installer.js",
+      "summary": "code file (javascript, 408 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        408
+      ]
+    },
+    {
+      "id": "file:src/services/ai/opencode-service.js",
+      "type": "file",
+      "name": "opencode-service.js",
+      "filePath": "src/services/ai/opencode-service.js",
+      "summary": "code file (javascript, 529 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        529
+      ]
+    },
+    {
+      "id": "file:src/services/ai/prompts.js",
+      "type": "file",
+      "name": "prompts.js",
+      "filePath": "src/services/ai/prompts.js",
+      "summary": "code file (javascript, 428 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ai-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        428
+      ]
+    },
+    {
+      "id": "file:src/services/assembly-ai/ipc.js",
+      "type": "file",
+      "name": "ipc.js",
+      "filePath": "src/services/assembly-ai/ipc.js",
+      "summary": "code file (javascript, 35 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        35
+      ]
+    },
+    {
+      "id": "file:src/services/assembly-ai/service.js",
+      "type": "file",
+      "name": "service.js",
+      "filePath": "src/services/assembly-ai/service.js",
+      "summary": "code file (javascript, 630 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        630
+      ]
+    },
+    {
+      "id": "file:src/services/assembly-ai/stt-history.js",
+      "type": "file",
+      "name": "stt-history.js",
+      "filePath": "src/services/assembly-ai/stt-history.js",
+      "summary": "code file (javascript, 171 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        171
+      ]
+    },
+    {
+      "id": "file:src/services/ocr/service.js",
+      "type": "file",
+      "name": "service.js",
+      "filePath": "src/services/ocr/service.js",
+      "summary": "code file (javascript, 132 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        132
+      ]
+    },
+    {
+      "id": "file:src/services/state/app-state.js",
+      "type": "file",
+      "name": "app-state.js",
+      "filePath": "src/services/state/app-state.js",
+      "summary": "code file (javascript, 206 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        206
+      ]
+    },
+    {
+      "id": "file:src/services/stt/windows-speech-service.js",
+      "type": "file",
+      "name": "windows-speech-service.js",
+      "filePath": "src/services/stt/windows-speech-service.js",
+      "summary": "code file (javascript, 119 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        119
+      ]
+    },
+    {
+      "id": "file:src/services/stt/windows-speech-worker.ps1",
+      "type": "file",
+      "name": "windows-speech-worker.ps1",
+      "filePath": "src/services/stt/windows-speech-worker.ps1",
+      "summary": "script file (powershell, 80 lines)",
+      "tags": [
+        "powershell",
+        "script",
+        "core-services"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        80
+      ]
+    },
+    {
+      "id": "file:src/services/system/system-readiness.js",
+      "type": "file",
+      "name": "system-readiness.js",
+      "filePath": "src/services/system/system-readiness.js",
+      "summary": "code file (javascript, 218 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "core-services"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        218
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/index.html",
+      "type": "file",
+      "name": "index.html",
+      "filePath": "src/windows/assistant/index.html",
+      "summary": "markup file (html, 400 lines)",
+      "tags": [
+        "html",
+        "markup",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        400
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/pcm-capture-worklet.js",
+      "type": "file",
+      "name": "pcm-capture-worklet.js",
+      "filePath": "src/windows/assistant/pcm-capture-worklet.js",
+      "summary": "code file (javascript, 47 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        47
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/preload.js",
+      "type": "file",
+      "name": "preload.js",
+      "filePath": "src/windows/assistant/preload.js",
+      "summary": "code file (javascript, 21 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        21
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/preload/actions.js",
+      "type": "file",
+      "name": "actions.js",
+      "filePath": "src/windows/assistant/preload/actions.js",
+      "summary": "code file (javascript, 276 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        276
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/preload/create-electron-api.js",
+      "type": "file",
+      "name": "create-electron-api.js",
+      "filePath": "src/windows/assistant/preload/create-electron-api.js",
+      "summary": "code file (javascript, 20 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        20
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/preload/helpers.js",
+      "type": "file",
+      "name": "helpers.js",
+      "filePath": "src/windows/assistant/preload/helpers.js",
+      "summary": "code file (javascript, 36 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        36
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/preload/listeners.js",
+      "type": "file",
+      "name": "listeners.js",
+      "filePath": "src/windows/assistant/preload/listeners.js",
+      "summary": "code file (javascript, 154 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        154
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer-globals.d.ts",
+      "type": "file",
+      "name": "renderer-globals.d.ts",
+      "filePath": "src/windows/assistant/renderer-globals.d.ts",
+      "summary": "code file (typescript, 7 lines)",
+      "tags": [
+        "typescript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        7
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer.html",
+      "type": "file",
+      "name": "renderer.html",
+      "filePath": "src/windows/assistant/renderer.html",
+      "summary": "markup file (html, 505 lines)",
+      "tags": [
+        "html",
+        "markup",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        505
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer.js",
+      "type": "file",
+      "name": "renderer.js",
+      "filePath": "src/windows/assistant/renderer.js",
+      "summary": "code file (javascript, 1950 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        1950
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/ai-context/context-bundle.js",
+      "type": "file",
+      "name": "context-bundle.js",
+      "filePath": "src/windows/assistant/renderer/features/ai-context/context-bundle.js",
+      "summary": "code file (javascript, 78 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        78
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/ai-context/message-store.js",
+      "type": "file",
+      "name": "message-store.js",
+      "filePath": "src/windows/assistant/renderer/features/ai-context/message-store.js",
+      "summary": "code file (javascript, 81 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        81
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/ai-context/message-types.js",
+      "type": "file",
+      "name": "message-types.js",
+      "filePath": "src/windows/assistant/renderer/features/ai-context/message-types.js",
+      "summary": "code file (javascript, 52 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        52
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/ai-context/toggle-ui.js",
+      "type": "file",
+      "name": "toggle-ui.js",
+      "filePath": "src/windows/assistant/renderer/features/ai-context/toggle-ui.js",
+      "summary": "code file (javascript, 21 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        21
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js",
+      "type": "file",
+      "name": "audio-pipeline.js",
+      "filePath": "src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js",
+      "summary": "code file (javascript, 283 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        283
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/assembly-ai/source-state.js",
+      "type": "file",
+      "name": "source-state.js",
+      "filePath": "src/windows/assistant/renderer/features/assembly-ai/source-state.js",
+      "summary": "code file (javascript, 81 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        81
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js",
+      "type": "file",
+      "name": "transcript-buffer.js",
+      "filePath": "src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js",
+      "summary": "code file (javascript, 140 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        140
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/chat/chat-ui-manager.js",
+      "type": "file",
+      "name": "chat-ui-manager.js",
+      "filePath": "src/windows/assistant/renderer/features/chat/chat-ui-manager.js",
+      "summary": "code file (javascript, 331 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        331
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/layout/window-adjustments.js",
+      "type": "file",
+      "name": "window-adjustments.js",
+      "filePath": "src/windows/assistant/renderer/features/layout/window-adjustments.js",
+      "summary": "code file (javascript, 280 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        280
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/listeners/event-listeners.js",
+      "type": "file",
+      "name": "event-listeners.js",
+      "filePath": "src/windows/assistant/renderer/features/listeners/event-listeners.js",
+      "summary": "code file (javascript, 279 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        279
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/listeners/ipc-listeners.js",
+      "type": "file",
+      "name": "ipc-listeners.js",
+      "filePath": "src/windows/assistant/renderer/features/listeners/ipc-listeners.js",
+      "summary": "code file (javascript, 157 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        157
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/settings/settings-panel-manager.js",
+      "type": "file",
+      "name": "settings-panel-manager.js",
+      "filePath": "src/windows/assistant/renderer/features/settings/settings-panel-manager.js",
+      "summary": "code file (javascript, 630 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        630
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/settings/shortcut-manager.js",
+      "type": "file",
+      "name": "shortcut-manager.js",
+      "filePath": "src/windows/assistant/renderer/features/settings/shortcut-manager.js",
+      "summary": "code file (javascript, 285 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        285
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/renderer/features/transcription/transcription-manager.js",
+      "type": "file",
+      "name": "transcription-manager.js",
+      "filePath": "src/windows/assistant/renderer/features/transcription/transcription-manager.js",
+      "summary": "code file (javascript, 648 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        648
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "filePath": "src/windows/assistant/styles.css",
+      "summary": "markup file (css, 3169 lines)",
+      "tags": [
+        "css",
+        "markup",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        3169
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/tauri-bridge.js",
+      "type": "file",
+      "name": "tauri-bridge.js",
+      "filePath": "src/windows/assistant/tauri-bridge.js",
+      "summary": "code file (javascript, 243 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        243
+      ]
+    },
+    {
+      "id": "file:src/windows/assistant/window.js",
+      "type": "file",
+      "name": "window.js",
+      "filePath": "src/windows/assistant/window.js",
+      "summary": "code file (javascript, 191 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        191
+      ]
+    },
+    {
+      "id": "file:src/windows/common/stealth-cursor.js",
+      "type": "file",
+      "name": "stealth-cursor.js",
+      "filePath": "src/windows/common/stealth-cursor.js",
+      "summary": "code file (javascript, 229 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        229
+      ]
+    },
+    {
+      "id": "file:src/windows/qa-history/preload.js",
+      "type": "file",
+      "name": "preload.js",
+      "filePath": "src/windows/qa-history/preload.js",
+      "summary": "code file (javascript, 46 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        46
+      ]
+    },
+    {
+      "id": "file:src/windows/qa-history/renderer.html",
+      "type": "file",
+      "name": "renderer.html",
+      "filePath": "src/windows/qa-history/renderer.html",
+      "summary": "markup file (html, 118 lines)",
+      "tags": [
+        "html",
+        "markup",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        118
+      ]
+    },
+    {
+      "id": "file:src/windows/qa-history/renderer.js",
+      "type": "file",
+      "name": "renderer.js",
+      "filePath": "src/windows/qa-history/renderer.js",
+      "summary": "code file (javascript, 1197 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        1197
+      ]
+    },
+    {
+      "id": "file:src/windows/qa-history/styles.css",
+      "type": "file",
+      "name": "styles.css",
+      "filePath": "src/windows/qa-history/styles.css",
+      "summary": "markup file (css, 1231 lines)",
+      "tags": [
+        "css",
+        "markup",
+        "ui-renderer"
+      ],
+      "complexity": "complex",
+      "lineRange": [
+        1,
+        1231
+      ]
+    },
+    {
+      "id": "file:src/windows/qa-history/window.js",
+      "type": "file",
+      "name": "window.js",
+      "filePath": "src/windows/qa-history/window.js",
+      "summary": "code file (javascript, 123 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "ui-renderer"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        123
+      ]
+    },
+    {
+      "id": "file:test/ai-services.test.js",
+      "type": "file",
+      "name": "ai-services.test.js",
+      "filePath": "test/ai-services.test.js",
+      "summary": "code file (javascript, 288 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        288
+      ]
+    },
+    {
+      "id": "file:test/chat-format.test.js",
+      "type": "file",
+      "name": "chat-format.test.js",
+      "filePath": "test/chat-format.test.js",
+      "summary": "code file (javascript, 115 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        115
+      ]
+    },
+    {
+      "id": "file:test/ocr-service.test.js",
+      "type": "file",
+      "name": "ocr-service.test.js",
+      "filePath": "test/ocr-service.test.js",
+      "summary": "code file (javascript, 63 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        63
+      ]
+    },
+    {
+      "id": "file:test/readiness-and-qa.test.js",
+      "type": "file",
+      "name": "readiness-and-qa.test.js",
+      "filePath": "test/readiness-and-qa.test.js",
+      "summary": "code file (javascript, 274 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        274
+      ]
+    },
+    {
+      "id": "file:test/stealth-pointer.test.js",
+      "type": "file",
+      "name": "stealth-pointer.test.js",
+      "filePath": "test/stealth-pointer.test.js",
+      "summary": "code file (javascript, 159 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "moderate",
+      "lineRange": [
+        1,
+        159
+      ]
+    },
+    {
+      "id": "file:test/stt-service.test.js",
+      "type": "file",
+      "name": "stt-service.test.js",
+      "filePath": "test/stt-service.test.js",
+      "summary": "code file (javascript, 35 lines)",
+      "tags": [
+        "javascript",
+        "code",
+        "tests"
+      ],
+      "complexity": "simple",
+      "lineRange": [
+        1,
+        35
+      ]
+    }
+  ],
+  "edges": [],
+  "layers": [
+    {
+      "id": "main-process",
+      "name": "Main Process & IPC",
+      "description": "Electron lifecycle, window controller, IPC handlers, and mobile server",
+      "color": "#3b82f6",
+      "nodeIds": [
+        "file:src/main-process/features/assistant/gemini-runtime.js",
+        "file:src/main-process/features/assistant/ipc.js",
+        "file:src/main-process/features/assistant/screenshot-manager.js",
+        "file:src/main-process/features/mobile-server/mobile.html",
+        "file:src/main-process/features/mobile-server/server.js",
+        "file:src/main-process/features/qa-history/qa-manager.js",
+        "file:src/main-process/features/settings/ipc.js",
+        "file:src/main-process/features/window/window-constants.js",
+        "file:src/main-process/features/window/window-controller.js",
+        "file:src/main-process/shared/safe-send.js",
+        "file:src/main-process/start-application.js",
+        "file:src/main-process/startup-logging.js"
+      ]
+    },
+    {
+      "id": "ai-services",
+      "name": "AI Providers & Routing",
+      "description": "Antigravity, OpenCode, Gemini, Ollama, and CLI agent services",
+      "color": "#8b5cf6",
+      "nodeIds": [
+        "file:src/services/ai/antigravity-service.js",
+        "file:src/services/ai/cli-agent-service.js",
+        "file:src/services/ai/gemini-service.js",
+        "file:src/services/ai/ollama-service.js",
+        "file:src/services/ai/opencode-installer.js",
+        "file:src/services/ai/opencode-service.js",
+        "file:src/services/ai/prompts.js"
+      ]
+    },
+    {
+      "id": "core-services",
+      "name": "Speech, OCR & State",
+      "description": "AssemblyAI, Windows Speech, Tesseract OCR, readiness checks, and app state",
+      "color": "#10b981",
+      "nodeIds": [
+        "file:src/services/assembly-ai/ipc.js",
+        "file:src/services/assembly-ai/service.js",
+        "file:src/services/assembly-ai/stt-history.js",
+        "file:src/services/ocr/service.js",
+        "file:src/services/state/app-state.js",
+        "file:src/services/stt/windows-speech-service.js",
+        "file:src/services/stt/windows-speech-worker.ps1",
+        "file:src/services/system/system-readiness.js"
+      ]
+    },
+    {
+      "id": "ui-renderer",
+      "name": "Stealth UI & Renderers",
+      "description": "Assistant overlay, Q&A companion window, stealth cursor, and settings UI",
+      "color": "#f59e0b",
+      "nodeIds": [
+        "file:src/windows/assistant/index.html",
+        "file:src/windows/assistant/pcm-capture-worklet.js",
+        "file:src/windows/assistant/preload.js",
+        "file:src/windows/assistant/preload/actions.js",
+        "file:src/windows/assistant/preload/create-electron-api.js",
+        "file:src/windows/assistant/preload/helpers.js",
+        "file:src/windows/assistant/preload/listeners.js",
+        "file:src/windows/assistant/renderer-globals.d.ts",
+        "file:src/windows/assistant/renderer.html",
+        "file:src/windows/assistant/renderer.js",
+        "file:src/windows/assistant/renderer/features/ai-context/context-bundle.js",
+        "file:src/windows/assistant/renderer/features/ai-context/message-store.js",
+        "file:src/windows/assistant/renderer/features/ai-context/message-types.js",
+        "file:src/windows/assistant/renderer/features/ai-context/toggle-ui.js",
+        "file:src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js",
+        "file:src/windows/assistant/renderer/features/assembly-ai/source-state.js",
+        "file:src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js",
+        "file:src/windows/assistant/renderer/features/chat/chat-ui-manager.js",
+        "file:src/windows/assistant/renderer/features/layout/window-adjustments.js",
+        "file:src/windows/assistant/renderer/features/listeners/event-listeners.js",
+        "file:src/windows/assistant/renderer/features/listeners/ipc-listeners.js",
+        "file:src/windows/assistant/renderer/features/settings/settings-panel-manager.js",
+        "file:src/windows/assistant/renderer/features/settings/shortcut-manager.js",
+        "file:src/windows/assistant/renderer/features/transcription/transcription-manager.js",
+        "file:src/windows/assistant/styles.css",
+        "file:src/windows/assistant/tauri-bridge.js",
+        "file:src/windows/assistant/window.js",
+        "file:src/windows/common/stealth-cursor.js",
+        "file:src/windows/qa-history/preload.js",
+        "file:src/windows/qa-history/renderer.html",
+        "file:src/windows/qa-history/renderer.js",
+        "file:src/windows/qa-history/styles.css",
+        "file:src/windows/qa-history/window.js"
+      ]
+    },
+    {
+      "id": "tests",
+      "name": "Tests",
+      "description": "Node unit tests",
+      "color": "#ec4899",
+      "nodeIds": [
+        "file:test/ai-services.test.js",
+        "file:test/chat-format.test.js",
+        "file:test/ocr-service.test.js",
+        "file:test/readiness-and-qa.test.js",
+        "file:test/stealth-pointer.test.js",
+        "file:test/stt-service.test.js"
+      ]
+    },
+    {
+      "id": "config",
+      "name": "Config & Docs",
+      "description": "Configuration, manifests, and documentation",
+      "color": "#64748b",
+      "nodeIds": [
+        "file:.env.example",
+        "file:.npmrc",
+        "file:BUILD_INSTRUCTIONS.md",
+        "file:CONTRIBUTING.md",
+        "file:README.md",
+        "file:SETUP-VOSK.md",
+        "file:assets/README.md",
+        "file:docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md",
+        "file:notes.md",
+        "file:package.json",
+        "file:pnpm-workspace.yaml",
+        "file:src/bootstrap/environment.js",
+        "file:src/config.js",
+        "file:src/main.js"
+      ]
+    },
+    {
+      "id": "tooling",
+      "name": "Build & Scripts",
+      "description": "Build and helper scripts",
+      "color": "#06b6d4",
+      "nodeIds": [
+        "file:scripts/fetch-gemini-models.js",
+        "file:scripts/png-to-ico.js",
+        "file:scripts/run-build.js",
+        "file:scripts/run-electron.js"
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "order": 1,
+      "title": "Application Entry & Lifecycle",
+      "description": "Electron startup, state loading, and background provider setup",
+      "nodeIds": [
+        "file:src/main.js",
+        "file:src/main-process/start-application.js"
+      ]
+    },
+    {
+      "order": 2,
+      "title": "AI Provider Routing & Services",
+      "description": "Dynamic model discovery and failover across Antigravity, OpenCode, Gemini, and Ollama",
+      "nodeIds": [
+        "file:src/main-process/features/assistant/gemini-runtime.js",
+        "file:src/services/ai/antigravity-service.js",
+        "file:src/services/ai/opencode-service.js"
+      ]
+    },
+    {
+      "order": 3,
+      "title": "Stealth Window & UI",
+      "description": "WDA cloak, Ghost Mode, Stealth Pointer, and Settings UI",
+      "nodeIds": [
+        "file:src/main-process/features/window/window-controller.js",
+        "file:src/windows/common/stealth-cursor.js",
+        "file:src/windows/assistant/renderer.js"
+      ]
+    }
+  ]
+}

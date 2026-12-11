@@ -289,6 +289,18 @@ export function createSettingsPanelManager({
         });
     }
 
+    // Saved secrets are never sent to the renderer; show a hint and keep the field empty.
+    function applySecretField(input, hint) {
+        if (!input) return;
+        if (!input.dataset.emptyPlaceholder) {
+            input.dataset.emptyPlaceholder = input.placeholder;
+        }
+        input.value = '';
+        input.placeholder = hint
+            ? `Saved (${hint}) - blank keeps it, type DELETE to remove`
+            : input.dataset.emptyPlaceholder;
+    }
+
     async function fetchOllamaModels() {
         if (!settingOllamaBaseUrl || !settingOllamaModelSelect) {
             return;
@@ -302,13 +314,12 @@ export function createSettingsPanelManager({
                 fetchOllamaModelsBtn.disabled = true;
             }
 
-            const response = await fetch(`${baseUrl}/api/tags`);
-            if (!response.ok) {
-                throw new Error(`Ollama API returned ${response.status}`);
+            const result = await window.electronAPI.fetchOllamaModels(baseUrl);
+            if (!result?.success) {
+                throw new Error(result?.error || 'Could not reach Ollama');
             }
 
-            const data = await response.json();
-            const models = Array.isArray(data.models) ? data.models : [];
+            const models = result.models;
 
             if (models.length === 0) {
                 showFeedback?.('No models found. Pull a model first with: ollama pull <model>', 'error');
@@ -494,6 +505,51 @@ export function createSettingsPanelManager({
         }
     }
 
+    // Shows whether the agy CLI exists and offers a one-click install when it does not.
+    async function refreshCliStatus() {
+        const statusEl = document.getElementById('antigravity-install-status');
+        const installBtn = document.getElementById('install-antigravity-cli');
+        if (!statusEl || !installBtn || !window.electronAPI?.getCliStatus) {
+            return;
+        }
+        const status = await window.electronAPI.getCliStatus();
+        const installed = Boolean(status?.antigravity);
+        statusEl.textContent = installed
+            ? 'Connected to Antigravity CLI (agy) on this machine. Runs in the background with no API key.'
+            : 'Antigravity CLI (agy) was not found on this computer.';
+        statusEl.style.color = installed ? '#48bb78' : '#f59e0b';
+        installBtn.classList.toggle('hidden', installed);
+    }
+
+    async function installAntigravityCli() {
+        const statusEl = document.getElementById('antigravity-install-status');
+        const installBtn = document.getElementById('install-antigravity-cli');
+        if (!window.electronAPI?.installAntigravityCli) {
+            return;
+        }
+        try {
+            installBtn.disabled = true;
+            installBtn.textContent = 'Installing...';
+            if (statusEl) {
+                statusEl.textContent = 'Waiting for confirmation, then installing. This can take a minute...';
+                statusEl.style.color = '#60a5fa';
+            }
+            const res = await window.electronAPI.installAntigravityCli();
+            if (res?.success) {
+                showFeedback?.('Antigravity CLI installed. Run "agy" once in a terminal to sign in.', 'success');
+                await refreshAntigravityModels();
+            } else if (!res?.cancelled) {
+                showFeedback?.(res?.error || 'Antigravity install failed.', 'error');
+            }
+        } catch (error) {
+            showFeedback?.(error.message, 'error');
+        } finally {
+            installBtn.disabled = false;
+            installBtn.textContent = 'Install Antigravity CLI';
+            await refreshCliStatus();
+        }
+    }
+
     async function syncOpenCodeModels() {
         if (!window.electronAPI?.ensureOpenCodeReady) {
             return;
@@ -596,7 +652,8 @@ export function createSettingsPanelManager({
                 updateProviderVisibility(activeProvider);
 
                 // Gemini settings
-                if (settingGeminiKey) settingGeminiKey.value = settings.geminiApiKey || '';
+                refreshCliStatus();
+                applySecretField(settingGeminiKey, settings.geminiApiKeyHint);
                 populateGeminiModelOptions(settings.geminiModels, settings.geminiModel || settings.defaultGeminiModel);
 
                 // Antigravity settings
@@ -631,7 +688,7 @@ export function createSettingsPanelManager({
                     settingOpenAiCompatBaseUrl.value = settings.openaiCompatibleBaseUrl || settings.defaultOpenAiCompatibleBaseUrl || 'https://api.openai.com/v1';
                 }
                 if (settingOpenAiCompatKey) {
-                    settingOpenAiCompatKey.value = settings.openaiCompatibleApiKey || '';
+                    applySecretField(settingOpenAiCompatKey, settings.openaiCompatibleApiKeyHint);
                 }
                 if (settingOpenAiCompatModel) {
                     settingOpenAiCompatModel.value = settings.openaiCompatibleModel || settings.defaultOpenAiCompatibleModel || 'gpt-4o-mini';
@@ -664,7 +721,7 @@ export function createSettingsPanelManager({
                     settings.programmingLanguages,
                     settings.programmingLanguage || settings.defaultProgrammingLanguage
                 );
-                if (settingAssemblyKey) settingAssemblyKey.value = settings.assemblyAiApiKey || '';
+                applySecretField(settingAssemblyKey, settings.assemblyAiApiKeyHint);
                 populateAssemblyAiSpeechModelOptions(
                     settings.assemblyAiSpeechModels,
                     settings.assemblyAiSpeechModel || settings.defaultAssemblyAiSpeechModel
@@ -767,6 +824,8 @@ export function createSettingsPanelManager({
     bindApiKeyVisibilityToggle(settingAssemblyKey, toggleAssemblyKeyVisibilityBtn, 'AssemblyAI');
     bindProviderToggle();
     bindFetchOllamaModels();
+
+    document.getElementById('install-antigravity-cli')?.addEventListener('click', installAntigravityCli);
 
     if (refreshAntigravityModelsBtn) {
         refreshAntigravityModelsBtn.addEventListener('click', () => {

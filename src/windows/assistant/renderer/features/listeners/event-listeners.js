@@ -33,6 +33,7 @@ export function setupEventListeners({
     analyzeScreenshotsOnly,
     clearStealthData,
     emergencyHide,
+    writeTextToClipboard,
     copyChatMessageById,
     submitManualContextMessage,
     autoResizeManualInput,
@@ -124,10 +125,16 @@ export function setupEventListeners({
                 const codeWrapper = copyCodeBtn.closest('.code-block-wrapper');
                 const codeEl = codeWrapper?.querySelector('code');
                 if (codeEl) {
-                    navigator.clipboard.writeText(codeEl.innerText).then(() => {
-                        const originalText = copyCodeBtn.textContent;
-                        copyCodeBtn.textContent = 'Copied!';
-                        setTimeout(() => { copyCodeBtn.textContent = originalText; }, 1500);
+                    const copyFn = typeof writeTextToClipboard === 'function'
+                        ? writeTextToClipboard
+                        : (txt) => navigator.clipboard.writeText(txt);
+                    Promise.resolve(copyFn(codeEl.innerText)).then(() => {
+                        copyCodeBtn.classList.add('copied');
+                        copyCodeBtn.textContent = 'Copied';
+                        setTimeout(() => {
+                            copyCodeBtn.classList.remove('copied');
+                            copyCodeBtn.textContent = 'Copy Code';
+                        }, 1500);
                     }).catch((err) => {
                         console.error('Failed to copy code to clipboard:', err);
                     });
@@ -140,7 +147,7 @@ export function setupEventListeners({
                 event.preventDefault();
                 const messageId = copyButton.dataset.messageId;
                 if (!messageId) return;
-                copyChatMessageById(messageId);
+                copyChatMessageById(messageId, copyButton);
                 return;
             }
 

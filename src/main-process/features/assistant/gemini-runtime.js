@@ -1,4 +1,5 @@
 const GeminiService = require('../../../services/ai/gemini-service');
+const { validateBaseUrlOrDefault } = require('../../../services/ai/url-policy');
 const OpenAiCompatibleService = require('../../../services/ai/openai-compatible-service');
 const OllamaService = require('../../../services/ai/ollama-service');
 const AntigravityService = require('../../../services/ai/antigravity-service');
@@ -87,6 +88,33 @@ function createGeminiRuntime(deps = {}) {
   });
   const now = typeof deps.now === 'function' ? deps.now : Date.now;
   const providerHealth = new Map();
+  const providerQueues = new Map();
+  const activeAbortControllers = new Set();
+
+  function enqueueProviderTask(provider, task) {
+    const previous = providerQueues.get(provider) || Promise.resolve();
+    const run = previous.then(() => task(), () => task());
+    const tail = run.catch(() => {});
+    providerQueues.set(provider, tail);
+    tail.finally(() => {
+      if (providerQueues.get(provider) === tail) {
+        providerQueues.delete(provider);
+      }
+    });
+    return run;
+  }
+
+  function cancelActiveRequests() {
+    for (const controller of [...activeAbortControllers]) {
+      try {
+        controller.abort();
+      } catch (_) {}
+    }
+    activeAbortControllers.clear();
+    antigravityService?.cancelActiveRequest?.();
+    opencodeService?.cancelActiveRequest?.();
+    cliAgentService?.cancelActiveRequest?.();
+  }
 
   function isCoolingDown(provider) {
     const health = providerHealth.get(provider);
@@ -359,7 +387,11 @@ function createGeminiRuntime(deps = {}) {
     };
 
     const orderedModels = [...getAntigravityModels()].sort((a, b) => tierScore(a) - tierScore(b));
-    let candidates = buildUniqueCandidateList(activeAntigravityModel, orderedModels);
+    const warmDaemonModel = antigravityService?.daemonProcess && !antigravityService.daemonProcess.killed
+      ? antigravityService.modelName
+      : '';
+    const primaryModel = activeAntigravityModel || warmDaemonModel;
+    let candidates = buildUniqueCandidateList(primaryModel, orderedModels);
     if (candidates.length === 0) {
       candidates = [''];
     }
@@ -367,7 +399,14 @@ function createGeminiRuntime(deps = {}) {
     let lastError = null;
     for (let i = 0; i < candidates.length; i += 1) {
       const model = candidates[i];
-      const service = initializeAntigravityService(activeProgrammingLanguage, model);
+      const canReuseExisting = Boolean(
+        antigravityService &&
+        (!model || antigravityService.modelName === model) &&
+        antigravityService.programmingLanguage === activeProgrammingLanguage
+      );
+      const service = canReuseExisting
+        ? antigravityService
+        : initializeAntigravityService(activeProgrammingLanguage, model);
       if (!service) {
         lastError = new Error('Antigravity service not available. Install the agy CLI and ensure it is in PATH.');
         continue;
@@ -375,7 +414,7 @@ function createGeminiRuntime(deps = {}) {
       try {
         return await operation(service, {
           provider: 'antigravity',
-          modelName: model,
+          modelName: service.modelName || model,
           activeApiKeyIndex: 0,
           activeApiKey: '',
           attempt: i + 1,
@@ -383,6 +422,9 @@ function createGeminiRuntime(deps = {}) {
         });
       } catch (error) {
         lastError = error;
+        if (error?.message === 'AI request cancelled') {
+          throw error;
+        }
         console.warn(`[Router] Antigravity model "${model || 'default'}" failed (${error.message}). Trying next candidate...`);
       }
     }
@@ -583,46 +625,71 @@ function createGeminiRuntime(deps = {}) {
     throw new Error(`Unsupported AI provider: ${provider}`);
   }
 
-  async function executeWithKeyFailover(operation) {
+  async function executeWithKeyFailover(operation, options = {}) {
     if (typeof operation !== 'function') {
       throw new Error('AI failover operation must be a function.');
     }
 
-    // Providers that failed recently go last (never skipped), so a dead primary
-    // stops costing a full timeout on every request.
-    const order = [
-      activeAiProvider,
-      ...resolveAiProviderOrder(aiProviderOrder).filter((p) => p !== activeAiProvider)
-    ];
-    const attempts = [
-      ...order.filter((p) => !isCoolingDown(p)),
-      ...order.filter((p) => isCoolingDown(p))
-    ];
-
-    let primaryError = null;
-    let firstError = null;
-    for (const provider of attempts) {
-      if (provider !== activeAiProvider && !(await isProviderConfiguredForFallback(provider))) {
-        continue;
-      }
-      try {
-        if (provider !== attempts[0]) {
-          console.log(`[Router] Failing over to "${provider}"...`);
-        }
-        const result = await executeProviderByName(provider, operation);
-        markProviderSuccess(provider);
-        return result;
-      } catch (error) {
-        markProviderFailure(provider, error);
-        firstError = firstError || error;
-        if (provider === activeAiProvider) {
-          primaryError = error;
-        }
-        console.warn(`[Router] Provider "${provider}" failed (${error.message}).`);
+    const controller = new AbortController();
+    activeAbortControllers.add(controller);
+    const externalSignal = options?.signal;
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+      if (externalSignal.aborted) {
+        controller.abort();
+      } else {
+        externalSignal.addEventListener('abort', onExternalAbort, { once: true });
       }
     }
 
-    throw primaryError || firstError || new Error('No AI provider available.');
+    try {
+      // Providers that failed recently go last (never skipped), so a dead primary
+      // stops costing a full timeout on every request.
+      const order = [
+        activeAiProvider,
+        ...resolveAiProviderOrder(aiProviderOrder).filter((p) => p !== activeAiProvider)
+      ];
+      const attempts = [
+        ...order.filter((p) => !isCoolingDown(p)),
+        ...order.filter((p) => isCoolingDown(p))
+      ];
+
+      let primaryError = null;
+      let firstError = null;
+      for (const provider of attempts) {
+        if (controller.signal.aborted) {
+          throw new Error('AI request cancelled');
+        }
+        if (provider !== activeAiProvider && !(await isProviderConfiguredForFallback(provider))) {
+          continue;
+        }
+        try {
+          if (provider !== attempts[0]) {
+            console.log(`[Router] Failing over to "${provider}"...`);
+          }
+          const result = await enqueueProviderTask(provider, () => executeProviderByName(provider, operation));
+          markProviderSuccess(provider);
+          return result;
+        } catch (error) {
+          if (error?.message === 'AI request cancelled' || controller.signal.aborted) {
+            throw error;
+          }
+          markProviderFailure(provider, error);
+          firstError = firstError || error;
+          if (provider === activeAiProvider) {
+            primaryError = error;
+          }
+          console.warn(`[Router] Provider "${provider}" failed (${error.message}).`);
+        }
+      }
+
+      throw primaryError || firstError || new Error('No AI provider available.');
+    } finally {
+      activeAbortControllers.delete(controller);
+      if (externalSignal) {
+        externalSignal.removeEventListener('abort', onExternalAbort);
+      }
+    }
   }
 
   function initializeOpenAiCompatibleService(
@@ -632,7 +699,7 @@ function createGeminiRuntime(deps = {}) {
     programmingLanguage = activeProgrammingLanguage
   ) {
     activeOpenAiCompatibleApiKey = String(apiKey || '').trim();
-    activeOpenAiCompatibleBaseUrl = String(baseUrl || getDefaultOpenAiCompatibleBaseUrl()).trim().replace(/\/+$/, '');
+    activeOpenAiCompatibleBaseUrl = validateBaseUrlOrDefault(baseUrl, getDefaultOpenAiCompatibleBaseUrl(), 'OpenAI-compatible base URL');
     activeOpenAiCompatibleModel = String(modelName || getDefaultOpenAiCompatibleModel()).trim();
     activeProgrammingLanguage = resolveProgrammingLanguage(programmingLanguage);
 
@@ -665,7 +732,7 @@ function createGeminiRuntime(deps = {}) {
     modelName = activeOllamaModel,
     programmingLanguage = activeProgrammingLanguage
   ) {
-    activeOllamaBaseUrl = String(baseUrl || getDefaultOllamaBaseUrl()).replace(/\/+$/, '');
+    activeOllamaBaseUrl = validateBaseUrlOrDefault(baseUrl, getDefaultOllamaBaseUrl(), 'Ollama base URL');
     activeOllamaModel = String(modelName || getDefaultOllamaModel()).trim();
     activeProgrammingLanguage = resolveProgrammingLanguage(programmingLanguage);
 
@@ -1005,6 +1072,7 @@ function createGeminiRuntime(deps = {}) {
     getActiveApiKeyIndex: () => activeApiKeyIndex,
     switchToNextKey,
     executeWithKeyFailover,
+    cancelActiveRequests,
     getProviderHealth,
     isAllKeysUnavailableError,
     setActiveKeyIndexChangeHandler,

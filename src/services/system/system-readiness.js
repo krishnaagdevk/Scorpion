@@ -123,6 +123,15 @@ async function checkScreenProtection(releaseOverride = null, platformOverride = 
 }
 
 async function checkAudioSystem() {
+  if (process.platform !== 'win32') {
+    return {
+      id: 'audio',
+      name: 'Microphone Audio',
+      status: 'warn',
+      summary: 'Microphone only',
+      details: 'System (desktop) audio capture is Windows-only. On this platform only the microphone is captured.',
+    };
+  }
   return {
     id: 'audio',
     name: 'WASAPI System Audio & Microphone',

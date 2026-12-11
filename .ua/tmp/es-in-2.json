@@ -1,0 +1,23 @@
+{
+  "projectRoot": "c:\\Users\\hp\\Desktop\\Scorpion",
+  "batchFiles": [
+    {
+      "path": "src/windows/assistant/index.html",
+      "language": "html",
+      "sizeLines": 400,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "src/windows/assistant/renderer.html",
+      "language": "html",
+      "sizeLines": 505,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "src/windows/assistant/styles.css",
+      "language": "css",
+      "sizeLines": 3169,
+      "fileCategory": "markup"
+    }
+  ]
+}

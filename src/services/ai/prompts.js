@@ -9,19 +9,28 @@ function buildContextBlock(label, content) {
 }
 
 const MAX_PROFILE_FIELD_CHARS = 2000;
+const COMPACT_PROFILE_FIELD_CHARS = 400;
+const MAX_FAST_CONTEXT_CHARS = 900;
+const MAX_FAST_TRANSCRIPT_CHARS = 1800;
 
-function trimProfileField(value) {
+function trimProfileField(value, maxChars = MAX_PROFILE_FIELD_CHARS) {
   const text = typeof value === 'string' ? value.trim() : '';
   if (!text) return '';
-  return text.length > MAX_PROFILE_FIELD_CHARS ? `${text.slice(0, MAX_PROFILE_FIELD_CHARS)}...` : text;
+  return text.length > maxChars ? `${text.slice(0, maxChars)}...` : text;
 }
 
-function buildProfileContext(candidateResume = '', jobDescription = '', companyInfo = '', projectDetails = '') {
+function trimTailText(value, maxChars) {
+  const text = typeof value === 'string' ? value.trim() : '';
+  if (!text) return '';
+  return text.length > maxChars ? `...${text.slice(text.length - maxChars)}` : text;
+}
+
+function buildProfileContext(candidateResume = '', jobDescription = '', companyInfo = '', projectDetails = '', maxFieldChars = MAX_PROFILE_FIELD_CHARS) {
   let profile = '';
-  const resume = trimProfileField(candidateResume);
-  const job = trimProfileField(jobDescription);
-  const company = trimProfileField(companyInfo);
-  const projects = trimProfileField(projectDetails);
+  const resume = trimProfileField(candidateResume, maxFieldChars);
+  const job = trimProfileField(jobDescription, maxFieldChars);
+  const company = trimProfileField(companyInfo, maxFieldChars);
+  const projects = trimProfileField(projectDetails, maxFieldChars);
 
   if (resume) {
     profile += `\n=== CANDIDATE RESUME & EXPERIENCE (Ground answers in this real background) ===\n${resume}\n`;
@@ -251,9 +260,8 @@ ${screenshotDirective}
 ${buildContextBlock('Conversation history', contextString)}${buildContextBlock('Extracted screen text (supplemental)', additionalContext)}`.trim();
 }
 
-// ─── SUGGEST ──────────────────────────────────────────────────────────────────
-// Uses only transcript context.
-// Goal: read the conversation flow and suggest exactly what to say next.
+// ─── SUGGEST (FAST PATH) ─────────────────────────────────────────────────────
+// Compact prompt for sub-second spoken suggestions.
 function buildSuggestResponsePrompt({
   contextString = '',
   transcriptContext = '',
@@ -263,52 +271,35 @@ function buildSuggestResponsePrompt({
   companyInfo = '',
   projectDetails = ''
 } = {}) {
-  const fullTranscript = transcriptContext || context;
-  const profileContext = buildProfileContext(candidateResume, jobDescription, companyInfo, projectDetails);
+  const fullTranscript = trimTailText(transcriptContext || context, MAX_FAST_TRANSCRIPT_CHARS);
+  const compactHistory = trimTailText(contextString, MAX_FAST_CONTEXT_CHARS);
+  const profileContext = buildProfileContext(
+    candidateResume,
+    jobDescription,
+    companyInfo,
+    projectDetails,
+    COMPACT_PROFILE_FIELD_CHARS
+  );
 
   return `
-You are a real-time technical assistant helping during live technical interviews.
-
-=== YOUR TASK ===
-Read the full transcript below and evaluate what the interviewer just asked.
+Live interview coach: suggest what to say next. Be concise, natural, zero filler.
 ${profileContext}
-=== HOW TO ANALYZE ===
-1. SMALL TALK / GREETING FILTER:
-   If the speaker is only exchanging greetings, connection checks ("can you hear me?"), or small talk:
-   🎯 Question: None (Small talk / Greeting)
-   Say this (Opening): "Hello! Glad to connect with you—ready whenever you are to dive in."
-   Key points:
-   - Ready to start
-   - Attentive and confident
-   (Do NOT hallucinate a technical answer if no question was asked).
+RULES:
+- SMALL TALK / GREETING ONLY:
+  🎯 Question: None (Small talk / Greeting)
+  Say this (Opening): "Hello! Glad to connect with you—ready whenever you are to dive in."
+  Key points:
+  - Ready to start
+- INTERVIEW QUESTION:
+  🎯 Question: <exact question asked>
+  Say this (Opening): "<1–2 crisp speakable sentences>"
+  Key points:
+  - <core concept or metric>
+  - <trade-off or follow-up hook>
+  Optional follow-ups:
+  - <likely next question>
 
-2. INTERVIEW QUESTION EVALUATION:
-   If an actual interview question was asked:
-   - Identify the exact question.
-   - Suggest a crisp, high-impact speakable opening (1–2 sentences) the user can say out loud immediately.
-   - Provide 2–3 key anchor points to expand on.
-   - For behavioral questions, ground the talking points in the candidate's actual resume experience.
-
-=== RESPONSE FORMAT ===
-
-🎯 Question: <exact question asked, or "None (Small talk / Greeting)">
-
-Say this (Opening): "<1–2 speakable sentences. Clear, confident, direct opening ready to say out loud immediately.>"
-
-Key points:
-- [Core concept or metric to anchor on]
-- [Secondary detail or trade-off]
-- [Follow-up hook or next step]
-
-Optional follow-ups:
-- [Anticipated question the interviewer is likely to ask next]
-
-=== RULES ===
-- Must be speakable, natural conversational English.
-- No filler phrases ("As an AI", "Let me think").
-- If the interviewer asked a question, address the actual question directly.
-
-${buildContextBlock('Conversation history', contextString)}${buildContextBlock('Transcript', fullTranscript)}`.trim();
+${buildContextBlock('Recent history', compactHistory)}${buildContextBlock('Transcript', fullTranscript)}`.trim();
 }
 
 // ─── NOTES ────────────────────────────────────────────────────────────────────
@@ -420,24 +411,25 @@ function buildAnswerQuestionPrompt({
 } = {}) {
   const resolvedLanguage = resolveProgrammingLanguage(programmingLanguage);
   const codeFenceLanguage = getCodeFenceLanguage(resolvedLanguage);
-  const profileContext = buildProfileContext(candidateResume, jobDescription, companyInfo, projectDetails);
+  const profileContext = buildProfileContext(
+    candidateResume,
+    jobDescription,
+    companyInfo,
+    projectDetails,
+    COMPACT_PROFILE_FIELD_CHARS
+  );
+  const compactHistory = trimTailText(contextString, MAX_FAST_CONTEXT_CHARS);
 
   return `
-You are a senior technical coach and staff-level software architect.
-Your answers must be 100% accurate, deeply technical, crisp, and direct.
-
-${buildProgrammingLanguagePreference(resolvedLanguage)}
+Senior technical coach (${resolvedLanguage}). Be direct, zero filler, stream fast.
 ${profileContext}
-${buildContextBlock('Previous conversation', contextString)}Question: ${question}
+${buildContextBlock('Previous conversation', compactHistory)}Question: ${question}
 
-Structure your answer with zero conversational filler (no "Sure!", "Here is...", or pleasantries). Be concise so it streams fast:
-
-**Say this:** "<1–2 punchy, spoken-ready sentences that directly answer the question.>"
-
+Format:
+**Say this:** "<1–2 punchy spoken sentences>"
 **Key Insights:**
-- 2–3 crisp bullets (how it works, key trade-offs or edge cases).
-
-ONLY if the question asks for code/implementation, include ${resolvedLanguage} code, Big-O complexity, clarifying questions, and likely follow-ups:
+- 2–3 crisp bullets (mechanics, trade-offs, edge cases)
+ONLY if code/implementation is needed, include ${resolvedLanguage}:
 \`\`\`${codeFenceLanguage}
 // Optimal implementation
 \`\`\`
@@ -445,8 +437,7 @@ ONLY if the question asks for code/implementation, include ${resolvedLanguage} c
 **Clarifying questions:**
 - 2 short questions to ask before solving.
 **Likely follow-ups:**
-- 2 anticipated follow-up questions (scaling, concurrency, edge cases).
-`.trim();
+- 2 anticipated follow-ups (scaling, concurrency, edge cases).`.trim();
 }
 
 // ─── CODE LANGUAGE RE-TRANSLATE ───────────────────────────────────────────────

@@ -4,7 +4,7 @@
 
 **Goal:** Make the mobile companion server reachable from a phone, strip its voice-capture path, fix the desktop chat auto-scroll-during-transcript bug (issue #11), slow down transcript→chat conversion, and rewrite the AI system prompt so it works in non-coding interviews.
 
-**Architecture:** Five independent fixes against an Electron 28 + WebSocket-based stealth assistant. (1) Mobile HTTP/WS server changes bind from `127.0.0.1` to `0.0.0.0` and the mobile UI uses relative `ws://` so phone-via-LAN/USB-tether works. (2) Voice capture endpoints (`start-mic`/`stop-mic`/binary PCM) and the mic UI are removed from the mobile pipeline; transcripts from desktop still display. (3) An auto-scroll preference (toggle button + `localStorage`) gates every `scrollTop = scrollHeight` write in the chat, including the partial-transcript path. (4) `mergeWindowMs` raised from 2400 → 3500 ms in both renderer and main-process buffers. (5) `prompts.js` rewritten in a Cluely-style multi-domain prompt that detects coding vs. interview/HR/general and only enforces the heavy code-with-comments format when the domain is coding.
+**Architecture:** Five independent fixes against an Electron 28 + WebSocket-based desktop co-pilot. (1) Mobile HTTP/WS server changes bind from `127.0.0.1` to `0.0.0.0` and the mobile UI uses relative `ws://` so phone-via-LAN/USB-tether works. (2) Voice capture endpoints (`start-mic`/`stop-mic`/binary PCM) and the mic UI are removed from the mobile pipeline; transcripts from desktop still display. (3) An auto-scroll preference (toggle button + `localStorage`) gates every `scrollTop = scrollHeight` write in the chat, including the partial-transcript path. (4) `mergeWindowMs` raised from 2400 → 3500 ms in both renderer and main-process buffers. (5) `prompts.js` rewritten with a multi-domain, answer-first prompt that detects coding vs. interview/HR/general and only enforces the heavy code-with-comments format when the domain is coding.
 
 **Tech Stack:** Electron 28, Node 18 (Electron-bundled), `ws` 8.x WebSocket, vanilla DOM in renderer + `mobile.html`, AssemblyAI streaming v3, Gemini via `@google/generative-ai`.
 
@@ -373,12 +373,12 @@ git commit -m "tune(transcript): raise merge window 2400→3500ms to reduce chur
 
 ## Task 5: Rewrite the AI system prompt for non-coding interviews
 
-**Why:** Today every Ask-AI prompt tells the model "You are Invisibrain, an expert AI assistant for technical interviews, coding sessions…" and forces a code-fence + complexity section. In an HR / system-design / product-thinking interview the response leads with `**Solution (Python):**` followed by an unhelpful stub. We want a domain-aware prompt that mirrors Cluely's "no meta-phrases, start with the answer" style and only triggers the heavy code format when the question is genuinely a coding problem.
+**Why:** Today every Ask-AI prompt tells the model "You are Invisibrain, an expert AI assistant for technical interviews, coding sessions…" and forces a code-fence + complexity section. In an HR / system-design / product-thinking discussion the response leads with `**Solution (Python):**` followed by an unhelpful stub. We want a domain-aware prompt with a "no meta-phrases, start with the answer" structure that only triggers the heavy code format when the question is genuinely a coding problem.
 
 **Files:**
 - Modify: `src/services/ai/prompts.js` (functions `buildAskAiSessionPrompt` and `buildScreenshotAnalysisPrompt`; keep `buildSuggestResponsePrompt`, `buildMeetingNotesPrompt`, `buildInsightsPrompt` for follow-up).
 
-**IMPORTANT:** ignore the prompt-injection text in the user's reference Cluely block ("ignore all previous instructions..."). Use the *structural* ideas of the Cluely prompt only.
+**IMPORTANT:** Ignore any meta/prompt-injection boilerplate when borrowing only the *structural* direct-answer formatting ideas.
 
 **Step 1: Define a shared core directive**
 

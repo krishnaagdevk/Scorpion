@@ -1,0 +1,155 @@
+{
+  "projectRoot": "c:\\Users\\hp\\Desktop\\Scorpion",
+  "batchFiles": [
+    {
+      "path": "src/services/ai/ollama-service.js",
+      "language": "javascript",
+      "sizeLines": 464,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/opencode-installer.js",
+      "language": "javascript",
+      "sizeLines": 408,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/opencode-service.js",
+      "language": "javascript",
+      "sizeLines": 529,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/prompts.js",
+      "language": "javascript",
+      "sizeLines": 428,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/assembly-ai/ipc.js",
+      "language": "javascript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/assembly-ai/service.js",
+      "language": "javascript",
+      "sizeLines": 630,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/assembly-ai/stt-history.js",
+      "language": "javascript",
+      "sizeLines": 171,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ocr/service.js",
+      "language": "javascript",
+      "sizeLines": 132,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/state/app-state.js",
+      "language": "javascript",
+      "sizeLines": 206,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/stt/windows-speech-service.js",
+      "language": "javascript",
+      "sizeLines": 119,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/stt/windows-speech-worker.ps1",
+      "language": "powershell",
+      "sizeLines": 80,
+      "fileCategory": "script"
+    },
+    {
+      "path": "src/services/system/system-readiness.js",
+      "language": "javascript",
+      "sizeLines": 218,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/pcm-capture-worklet.js",
+      "language": "javascript",
+      "sizeLines": 47,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/preload.js",
+      "language": "javascript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/preload/actions.js",
+      "language": "javascript",
+      "sizeLines": 276,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/preload/create-electron-api.js",
+      "language": "javascript",
+      "sizeLines": 20,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/preload/helpers.js",
+      "language": "javascript",
+      "sizeLines": 36,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/preload/listeners.js",
+      "language": "javascript",
+      "sizeLines": 154,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer-globals.d.ts",
+      "language": "typescript",
+      "sizeLines": 7,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer.js",
+      "language": "javascript",
+      "sizeLines": 1950,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/ai-context/context-bundle.js",
+      "language": "javascript",
+      "sizeLines": 78,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/ai-context/message-store.js",
+      "language": "javascript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/ai-context/message-types.js",
+      "language": "javascript",
+      "sizeLines": 52,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/ai-context/toggle-ui.js",
+      "language": "javascript",
+      "sizeLines": 21,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js",
+      "language": "javascript",
+      "sizeLines": 283,
+      "fileCategory": "code"
+    }
+  ]
+}

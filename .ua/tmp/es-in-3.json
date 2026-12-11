@@ -1,0 +1,155 @@
+{
+  "projectRoot": "c:\\Users\\hp\\Desktop\\Scorpion",
+  "batchFiles": [
+    {
+      "path": ".npmrc",
+      "language": "unknown",
+      "sizeLines": 2,
+      "fileCategory": "code"
+    },
+    {
+      "path": "assets/README.md",
+      "language": "markdown",
+      "sizeLines": 87,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md",
+      "language": "markdown",
+      "sizeLines": 589,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "scripts/fetch-gemini-models.js",
+      "language": "javascript",
+      "sizeLines": 186,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/png-to-ico.js",
+      "language": "javascript",
+      "sizeLines": 40,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/run-build.js",
+      "language": "javascript",
+      "sizeLines": 71,
+      "fileCategory": "code"
+    },
+    {
+      "path": "scripts/run-electron.js",
+      "language": "javascript",
+      "sizeLines": 28,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/bootstrap/environment.js",
+      "language": "javascript",
+      "sizeLines": 169,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/config.js",
+      "language": "javascript",
+      "sizeLines": 504,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/assistant/gemini-runtime.js",
+      "language": "javascript",
+      "sizeLines": 887,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/assistant/ipc.js",
+      "language": "javascript",
+      "sizeLines": 692,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/assistant/screenshot-manager.js",
+      "language": "javascript",
+      "sizeLines": 204,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/mobile-server/mobile.html",
+      "language": "html",
+      "sizeLines": 709,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "src/main-process/features/mobile-server/server.js",
+      "language": "javascript",
+      "sizeLines": 305,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/qa-history/qa-manager.js",
+      "language": "javascript",
+      "sizeLines": 299,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/settings/ipc.js",
+      "language": "javascript",
+      "sizeLines": 263,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/window/window-constants.js",
+      "language": "javascript",
+      "sizeLines": 19,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/features/window/window-controller.js",
+      "language": "javascript",
+      "sizeLines": 832,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/shared/safe-send.js",
+      "language": "javascript",
+      "sizeLines": 30,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/start-application.js",
+      "language": "javascript",
+      "sizeLines": 443,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main-process/startup-logging.js",
+      "language": "javascript",
+      "sizeLines": 41,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main.js",
+      "language": "javascript",
+      "sizeLines": 10,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/antigravity-service.js",
+      "language": "javascript",
+      "sizeLines": 722,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/cli-agent-service.js",
+      "language": "javascript",
+      "sizeLines": 328,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/services/ai/gemini-service.js",
+      "language": "javascript",
+      "sizeLines": 459,
+      "fileCategory": "code"
+    }
+  ]
+}

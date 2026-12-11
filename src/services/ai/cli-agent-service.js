@@ -7,6 +7,7 @@
 
 const { spawn, execFile } = require('child_process');
 const { resolveProgrammingLanguage } = require('../../config');
+const { planSpawn, ensureAgentWorkspace, buildChildEnv } = require('./safe-spawn');
 const {
   buildAnswerQuestionPrompt,
   buildAskAiSessionPrompt,
@@ -16,6 +17,11 @@ const {
   buildScreenshotAnalysisPrompt,
   buildSuggestResponsePrompt
 } = require('./prompts');
+const {
+  DEFAULT_CLI_TIMEOUT_MS,
+  attachTurnControls,
+  createTurnTimer
+} = require('./cli-latency-logger');
 
 // Map of supported CLI agent commands
 const CLI_AGENTS = {
@@ -38,6 +44,8 @@ class CliAgentService {
     this.lastRequestTime = 0;
     this.minRequestInterval = 500;
     this.maxRetries = 2;
+    this.timeoutMs = options.timeoutMs;
+    this.activeControllers = new Set();
 
     // Interface compat
     this.dailyTokenCount = 0;
@@ -136,41 +144,118 @@ class CliAgentService {
     return [...this.cliArgs, prompt];
   }
 
-  async _run(prompt) {
+  _planSpawn(prompt) {
+    if (!this.cliCmd) throw new Error('No CLI command configured for custom agent.');
+    return planSpawn(this.cliCmd, this.cliArgs, prompt);
+  }
+
+  // Untrusted prompt text never goes through a shell; agents run in an empty
+  // scratch directory so injected instructions cannot touch project files.
+  _launch(plan) {
+    const child = spawn(plan.command, plan.args, {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      shell: plan.shell,
+      windowsHide: true,
+      cwd: ensureAgentWorkspace(),
+      env: buildChildEnv()
+    });
+    child.stdin.on('error', () => {});
+    child.stdin.end(plan.stdin || undefined);
+    return child;
+  }
+
+  cancelActiveRequest() {
+    for (const controller of [...this.activeControllers]) {
+      try {
+        controller.abort();
+      } catch (_) {}
+    }
+    this.activeControllers.clear();
+  }
+
+  async _run(prompt, options = {}) {
     return new Promise((resolve, reject) => {
       if (!this.cliCmd) {
         return reject(new Error('No CLI command configured. Set a custom command in settings.'));
       }
 
+      const timer = createTurnTimer({ provider: this.agentType, mode: 'oneshot', model: this.cliCmd });
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
       let stdout = '';
       let stderr = '';
-      const args = this._buildSpawnArgs(prompt);
+      let settled = false;
+      let controls = { cleanup: () => {} };
+      let plan;
+      try {
+        plan = this._planSpawn(prompt);
+      } catch (err) {
+        this.activeControllers.delete(controller);
+        return reject(err);
+      }
 
-      console.log(`[CliAgent] Running: ${this.cliCmd} ${args.slice(0, -1).join(' ')} "<prompt>"`);
+      console.log(`[CliAgent] Running: ${this.cliCmd} ${this.cliArgs.join(' ')} "<prompt>"`);
 
-      const child = spawn(this.cliCmd, args, {
-        stdio: ['pipe', 'pipe', 'pipe'],
-        shell: process.platform === 'win32',
-        windowsHide: true
-      });
+      const child = this._launch(plan);
+      timer.markSpawned();
 
-      child.on('error', (err) => {
-        if (err.code === 'ENOENT') {
-          reject(new Error(`CLI agent "${this.cliCmd}" not found on PATH. Install ${this.agentName} and ensure it is in PATH.`));
-        } else {
+      const finish = (err, value) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        if (err) {
+          timer.finish({ success: false, error: err });
           reject(err);
+        } else {
+          timer.finish({ success: true });
+          resolve(value);
+        }
+      };
+
+      const signal = options?.signal
+        ? AbortSignal.any([controller.signal, options.signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: options?.timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal,
+        onTimeout: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        },
+        onAbort: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
         }
       });
 
-      child.stdout.on('data', c => { stdout += c.toString(); });
+      if (controls.abortedImmediately) {
+        try { child.kill(); } catch (_) {}
+        return;
+      }
+
+      child.on('error', (err) => {
+        if (err.code === 'ENOENT') {
+          finish(new Error(`CLI agent "${this.cliCmd}" not found on PATH. Install ${this.agentName} and ensure it is in PATH.`));
+        } else {
+          finish(err);
+        }
+      });
+
+      child.stdout.on('data', (c) => {
+        timer.markFirstToken();
+        stdout += c.toString();
+      });
       child.stderr.on('data', c => { stderr += c.toString(); });
 
       child.on('close', (code) => {
         if (code !== 0 && !stdout.trim()) {
-          reject(new Error(`${this.agentName} CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
+          finish(new Error(`${this.agentName} CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
           return;
         }
-        resolve(stdout.trim());
+        finish(null, stdout.trim());
       });
     });
   }
@@ -181,28 +266,74 @@ class CliAgentService {
         return reject(new Error('No CLI command configured.'));
       }
 
+      const timer = createTurnTimer({ provider: this.agentType, mode: 'oneshot-stream', model: this.cliCmd });
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
       let fullText = '';
       let chunkIndex = 0;
       let stderr = '';
-      const args = this._buildSpawnArgs(prompt);
+      let settled = false;
+      let controls = { cleanup: () => {} };
+      let plan;
+      try {
+        plan = this._planSpawn(prompt);
+      } catch (err) {
+        this.activeControllers.delete(controller);
+        return reject(err);
+      }
 
-      const child = spawn(this.cliCmd, args, {
-        stdio: ['pipe', 'pipe', 'pipe'],
-        shell: process.platform === 'win32',
-        windowsHide: true
+      const child = this._launch(plan);
+      timer.markSpawned();
+
+      const finish = (err, value) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        if (err) {
+          timer.finish({ success: false, error: err });
+          reject(err);
+        } else {
+          timer.finish({ success: true });
+          resolve(value);
+        }
+      };
+
+      const signal = request?.signal
+        ? AbortSignal.any([controller.signal, request.signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: request?.timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal,
+        onTimeout: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        },
+        onAbort: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        }
       });
+
+      if (controls.abortedImmediately) {
+        try { child.kill(); } catch (_) {}
+        return;
+      }
 
       child.on('error', (err) => {
         if (err.code === 'ENOENT') {
-          reject(new Error(`CLI agent "${this.cliCmd}" not found on PATH.`));
+          finish(new Error(`CLI agent "${this.cliCmd}" not found on PATH.`));
         } else {
-          reject(err);
+          finish(err);
         }
       });
 
       child.stdout.on('data', (chunk) => {
         const text = chunk.toString();
         if (text) {
+          timer.markFirstToken();
           fullText += text;
           chunkIndex++;
           if (!request._firstChunkSent) request._firstChunkSent = true;
@@ -214,10 +345,10 @@ class CliAgentService {
 
       child.on('close', (code) => {
         if (code !== 0 && !fullText) {
-          reject(new Error(`${this.agentName} CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
+          finish(new Error(`${this.agentName} CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
           return;
         }
-        resolve(fullText.trim());
+        finish(null, fullText.trim());
       });
     });
   }

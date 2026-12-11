@@ -198,7 +198,7 @@ test('qaManager.wipeHistory deletes in-memory and on-disk history; app state kee
 
     const { sanitizeAppState } = require('../src/services/state/app-state');
     assert.equal(sanitizeAppState({ wipeHistoryOnExit: true }).wipeHistoryOnExit, true);
-    assert.equal(sanitizeAppState({}).wipeHistoryOnExit, false);
+    assert.equal(sanitizeAppState({}).wipeHistoryOnExit, true);
   } finally {
     fs.rmSync(tempDir, { recursive: true, force: true });
   }

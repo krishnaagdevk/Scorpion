@@ -304,10 +304,106 @@ function initInputOnlyFocus(setFocusable) {
   };
 }
 
+/**
+ * Enables selecting any text in non-editable areas and copying with Ctrl+C / Cmd+C
+ * while keeping the overlay non-focusable (stealth) during normal usage.
+ */
+function initSelectionCopySupport({ setFocusable = null, writeTextToClipboard = null } = {}) {
+  if (typeof document === 'undefined' || typeof document.addEventListener !== 'function') {
+    return () => {};
+  }
+
+  let selectionFocusActive = false;
+
+  const getSelectedText = () => {
+    try {
+      return String(window.getSelection?.()?.toString() || '');
+    } catch (_) {
+      return '';
+    }
+  };
+
+  const setSelectionFocusable = (next) => {
+    const desired = Boolean(next);
+    if (selectionFocusActive === desired) return;
+    selectionFocusActive = desired;
+    if (typeof setFocusable === 'function') {
+      Promise.resolve(setFocusable(desired)).catch(() => {});
+    }
+  };
+
+  const syncSelectionFocus = () => {
+    if (isTextEditableElement(document.activeElement)) {
+      selectionFocusActive = false;
+      return;
+    }
+    const hasSelection = getSelectedText().trim().length > 0;
+    if (hasSelection) {
+      setSelectionFocusable(true);
+    } else if (selectionFocusActive) {
+      setSelectionFocusable(false);
+    }
+  };
+
+  const handlePointerUp = () => {
+    setTimeout(syncSelectionFocus, 0);
+  };
+
+  const handleSelectionChange = () => {
+    if (selectionFocusActive && getSelectedText().trim().length === 0 && !isTextEditableElement(document.activeElement)) {
+      setSelectionFocusable(false);
+    }
+  };
+
+  const handleKeyDown = (event) => {
+    if (event.key === 'Escape' && selectionFocusActive) {
+      try {
+        window.getSelection?.()?.removeAllRanges?.();
+      } catch (_) {}
+      setSelectionFocusable(false);
+      return;
+    }
+
+    const isCopyShortcut = (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && String(event.key || '').toLowerCase() === 'c';
+    if (!isCopyShortcut) return;
+    if (isTextEditableElement(document.activeElement)) return;
+
+    const selectedText = getSelectedText();
+    if (!selectedText) return;
+
+    event.preventDefault();
+    if (typeof writeTextToClipboard === 'function') {
+      Promise.resolve(writeTextToClipboard(selectedText)).catch(() => {});
+    } else if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(selectedText).catch(() => {});
+    }
+  };
+
+  const handleWindowBlur = () => {
+    selectionFocusActive = false;
+  };
+
+  document.addEventListener('pointerup', handlePointerUp, { capture: true, passive: true });
+  document.addEventListener('selectionchange', handleSelectionChange, { passive: true });
+  document.addEventListener('keydown', handleKeyDown, { capture: true });
+  if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+    window.addEventListener('blur', handleWindowBlur);
+  }
+
+  return () => {
+    document.removeEventListener('pointerup', handlePointerUp, { capture: true });
+    document.removeEventListener('selectionchange', handleSelectionChange);
+    document.removeEventListener('keydown', handleKeyDown, { capture: true });
+    if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+      window.removeEventListener('blur', handleWindowBlur);
+    }
+  };
+}
+
 if (typeof window !== 'undefined') {
-  window.StealthCursor = { initStealthCursor, initInputOnlyFocus };
+  window.StealthCursor = { initStealthCursor, initInputOnlyFocus, initSelectionCopySupport };
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { initStealthCursor, initInputOnlyFocus, isTextEditableElement };
+  module.exports = { initStealthCursor, initInputOnlyFocus, initSelectionCopySupport, isTextEditableElement };
 }

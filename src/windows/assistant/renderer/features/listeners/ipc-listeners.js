@@ -12,6 +12,8 @@ export function setupIpcListeners({
     toggleMasterTranscription,
     askAiWithSessionContext,
     isAskAiShortcutEnabled,
+    analyzeScreenshotsOnly,
+    isScreenAiShortcutEnabled,
     addMonitorLog,
     getActiveScreenAiStream,
     clearActiveScreenAiStream
@@ -125,6 +127,21 @@ export function setupIpcListeners({
             askAiWithSessionContext().catch((error) => {
                 console.error('Global Ask AI trigger failed:', error);
                 addMonitorLog('error', 'shortcut-ask-ai-failed', error.message);
+            });
+        });
+    }
+
+    if (windowApi.onTriggerScreenAi) {
+        windowApi.onTriggerScreenAi(() => {
+            if (typeof isScreenAiShortcutEnabled === 'function' && !isScreenAiShortcutEnabled()) {
+                addMonitorLog('info', 'shortcut-screen-ai-blocked', 'Global Screen AI shortcut ignored because Screen AI is disabled');
+                return;
+            }
+
+            addMonitorLog('info', 'shortcut-event', 'Global Screen AI shortcut triggered');
+            analyzeScreenshotsOnly?.().catch((error) => {
+                console.error('Global Screen AI trigger failed:', error);
+                addMonitorLog('error', 'shortcut-screen-ai-failed', error.message);
             });
         });
     }

@@ -37,14 +37,15 @@ export function createWindowAdjustmentManager({
         let accumulatedDeltaX = 0;
         let accumulatedDeltaY = 0;
         let moveRaf = null;
+        let lockedSize = null;
 
         const onPointerDown = (e) => {
             if (e.button !== 0) return;
             // Prevent drag if window resize is active
             if (activeWindowResize) return;
 
-            // Never drag when clicking interactive controls or the resize handle
-            if (e.target.closest('button, input, select, textarea, a, [role="button"], .window-resize-handle, .pin-app-btn, .close-app-btn, .mobile-server-pill, .auto-copilot-pill, .oa-mode-pill, .pill, .filter-pill, .source-toggle, .ai-include-toggle, .action-btn, .chat-manual-input, .settings-panel, .settings-range, .chat-message-text, .code-block-wrapper, pre, code')) {
+            // Never drag when clicking interactive controls, selectable text, or the resize handle
+            if (e.target.closest('button, input, select, textarea, a, [role="button"], .window-resize-handle, .pin-app-btn, .close-app-btn, .mobile-server-pill, .auto-copilot-pill, .oa-mode-pill, .pill, .filter-pill, .source-toggle, .ai-include-toggle, .action-btn, .chat-manual-input, .settings-panel, .settings-range, .message-content, .results-content, .teleprompter-say-this, .teleprompter-question, .embedded-qa-list, .embedded-qa-question-text, .embedded-qa-answer-body, .chat-message-text, .code-block-wrapper, pre, code')) {
                 return;
             }
 
@@ -55,6 +56,17 @@ export function createWindowAdjustmentManager({
             lastScreenY = e.screenY;
             accumulatedDeltaX = 0;
             accumulatedDeltaY = 0;
+            lockedSize = null;
+
+            if (window.electronAPI?.getWindowBounds) {
+                window.electronAPI.getWindowBounds()
+                    .then((bounds) => {
+                        if (isDragging && bounds && !bounds.error && bounds.width > 0 && bounds.height > 0) {
+                            lockedSize = { width: bounds.width, height: bounds.height };
+                        }
+                    })
+                    .catch(() => {});
+            }
 
             dragRoot.setPointerCapture?.(e.pointerId);
 
@@ -76,7 +88,7 @@ export function createWindowAdjustmentManager({
                             const sendY = accumulatedDeltaY;
                             accumulatedDeltaX = 0;
                             accumulatedDeltaY = 0;
-                            window.electronAPI.moveWindowBy(sendX, sendY);
+                            window.electronAPI.moveWindowBy(sendX, sendY, lockedSize);
                         }
                     });
                 }
@@ -85,24 +97,29 @@ export function createWindowAdjustmentManager({
             const onPointerUp = (upEvt) => {
                 isDragging = false;
                 isWindowDragging = false;
-                dragRoot.releasePointerCapture?.(upEvt.pointerId);
+                if (upEvt?.pointerId !== undefined) {
+                    dragRoot.releasePointerCapture?.(upEvt.pointerId);
+                }
                 document.removeEventListener('pointermove', onPointerMove);
                 document.removeEventListener('pointerup', onPointerUp);
                 document.removeEventListener('pointercancel', onPointerUp);
+                window.removeEventListener('blur', onPointerUp);
                 if (moveRaf) {
                     window.cancelAnimationFrame(moveRaf);
                     moveRaf = null;
                 }
                 if (accumulatedDeltaX !== 0 || accumulatedDeltaY !== 0) {
-                    window.electronAPI.moveWindowBy(accumulatedDeltaX, accumulatedDeltaY);
+                    window.electronAPI.moveWindowBy(accumulatedDeltaX, accumulatedDeltaY, lockedSize);
                     accumulatedDeltaX = 0;
                     accumulatedDeltaY = 0;
                 }
+                lockedSize = null;
             };
 
             document.addEventListener('pointermove', onPointerMove);
             document.addEventListener('pointerup', onPointerUp);
             document.addEventListener('pointercancel', onPointerUp);
+            window.addEventListener('blur', onPointerUp);
         };
 
         dragRoot.addEventListener('pointerdown', onPointerDown);

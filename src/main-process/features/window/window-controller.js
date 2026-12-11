@@ -676,6 +676,16 @@ function createWindowController({
       sendToRenderer('trigger-ask-ai');
     });
 
+    registerShortcut('screenAi', async () => {
+      if (typeof emitSttDebug === 'function') {
+        emitSttDebug({
+          event: 'shortcut-screen-ai',
+          message: 'Global Screen AI shortcut triggered'
+        });
+      }
+      sendToRenderer('trigger-screen-ai');
+    });
+
     registerShortcut('emergencyHide', () => {
       emergencyHide();
     });

@@ -6,6 +6,7 @@
 // `require('electron')` returns a path string instead of the Electron API.
 
 const { spawn } = require('child_process');
+require('./build-preload').build();
 const electronBinary = require('electron');
 
 const env = { ...process.env };

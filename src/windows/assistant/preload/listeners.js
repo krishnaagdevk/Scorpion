@@ -86,6 +86,11 @@ function createEventActions(ipcRenderer) {
     label: 'onTriggerAskAi'
   });
 
+  const onTriggerScreenAi = createEventListener(ipcRenderer, {
+    channel: 'trigger-screen-ai',
+    label: 'onTriggerScreenAi'
+  });
+
   const onAiStreamStart = createEventListener(ipcRenderer, {
     channel: 'ai-stream-start',
     label: 'onAiStreamStart'
@@ -121,6 +126,36 @@ function createEventActions(ipcRenderer) {
     label: 'onOpenCodeSetupStatus'
   });
 
+  const onLicenseStatus = createEventListener(ipcRenderer, {
+    channel: 'license-status-changed',
+    label: 'onLicenseStatus'
+  });
+
+  const onQaItemAdded = createEventListener(ipcRenderer, {
+    channel: 'qa-history-item-added',
+    label: 'onQaItemAdded'
+  });
+
+  const onQaAnswerChunk = createEventListener(ipcRenderer, {
+    channel: 'qa-history-answer-chunk',
+    label: 'onQaAnswerChunk'
+  });
+
+  const onQaAnswerComplete = createEventListener(ipcRenderer, {
+    channel: 'qa-history-answer-complete',
+    label: 'onQaAnswerComplete'
+  });
+
+  const onQaHistoryCleared = createEventListener(ipcRenderer, {
+    channel: 'qa-history-cleared',
+    label: 'onQaHistoryCleared'
+  });
+
+  const onQaWindowStatus = createEventListener(ipcRenderer, {
+    channel: 'qa-window-status',
+    label: 'onQaWindowStatus'
+  });
+
   return {
     onScreenshotTakenStealth,
     onAnalysisStart,
@@ -140,12 +175,19 @@ function createEventActions(ipcRenderer) {
     onAiStreamEnd,
     onToggleVoiceRecognition,
     onTriggerAskAi,
+    onTriggerScreenAi,
     onSttDebug: (callback) => rawOnSttDebug((data) => callback(data || {})),
     onMobileServerStatus,
     onClearFromMobile,
+    onLicenseStatus,
     onOpenCodeSetupStatus,
     onClickThroughModeChanged,
-    onPointerVisibilityChanged
+    onPointerVisibilityChanged,
+    onQaItemAdded,
+    onQaAnswerChunk,
+    onQaAnswerComplete,
+    onQaHistoryCleared,
+    onQaWindowStatus
   };
 }
 

@@ -1,5 +1,23 @@
 const { ensureOpenCodeReady, resolveOpenCodeCommand } = require('../../../services/ai/opencode-installer');
 const fs = require('fs');
+const { validateBaseUrl } = require('../../../services/ai/url-policy');
+const { installAntigravityCli, getInstallSource } = require('../../../services/ai/antigravity-installer');
+const { isAntigravityInstalled } = require('../../../services/ai/antigravity-service');
+
+// Secrets never travel to the renderer. It gets a hint ("••••abcd") and sends
+// back '' to keep the stored value, new text to replace it, or DELETE to clear.
+const CLEAR_SECRET_TOKEN = 'DELETE';
+
+function maskSecret(value) {
+  const v = String(value || '').trim();
+  return v ? `••••${v.slice(-4)}` : '';
+}
+
+function resolveSecret(incoming, current) {
+  const next = String(incoming ?? '').trim();
+  if (next === CLEAR_SECRET_TOKEN) return '';
+  return next === '' ? String(current || '').trim() : next;
+}
 
 function registerSettingsIpc({
   ipcMain,
@@ -25,6 +43,8 @@ function registerSettingsIpc({
     const appState = getAppState();
     const geminiApiKey = typeof appState?.geminiApiKey === 'string' ? appState.geminiApiKey : '';
     const assemblyAiApiKey = typeof appState?.assemblyAiApiKey === 'string' ? appState.assemblyAiApiKey : '';
+    const openaiCompatibleApiKey = geminiRuntime.getActiveOpenAiCompatibleApiKey?.() || '';
+    const geminiKeyList = geminiApiKey.split(',').map((value) => value.trim()).filter(Boolean);
 
     // Trigger non-blocking background refresh if caches are still empty (never block renderer startup)
     if ((geminiRuntime.getAntigravityModelEntries?.() || []).length === 0) {
@@ -41,14 +61,19 @@ function registerSettingsIpc({
       aiProvider: geminiRuntime.getActiveAiProvider(),
       aiProviderOrder: geminiRuntime.getAiProviderOrder?.() || [],
       defaultAiProviderOrder: geminiRuntime.getDefaultAiProviderOrder?.() || [],
-      geminiApiKey,
-      assemblyAiApiKey,
-      hasGeminiApiKeys: geminiApiKey.split(',').map((value) => value.trim()).filter(Boolean).length > 0,
+      geminiApiKey: '',
+      assemblyAiApiKey: '',
+      geminiApiKeyHint: geminiKeyList.length > 1
+        ? `${geminiKeyList.length} keys (${maskSecret(geminiKeyList[0])})`
+        : maskSecret(geminiKeyList[0]),
+      assemblyAiApiKeyHint: maskSecret(assemblyAiApiKey),
+      openaiCompatibleApiKeyHint: maskSecret(openaiCompatibleApiKey),
+      hasGeminiApiKeys: geminiKeyList.length > 0,
       hasAssemblyAiApiKey: assemblyAiApiKey.length > 0,
       geminiModel: geminiRuntime.getActiveGeminiModel(),
       geminiModels: geminiRuntime.getGeminiModels(),
       defaultGeminiModel: geminiRuntime.getDefaultGeminiModel(),
-      openaiCompatibleApiKey: geminiRuntime.getActiveOpenAiCompatibleApiKey?.() || '',
+      openaiCompatibleApiKey: '',
       openaiCompatibleBaseUrl: geminiRuntime.getActiveOpenAiCompatibleBaseUrl?.() || '',
       openaiCompatibleModel: geminiRuntime.getActiveOpenAiCompatibleModel?.() || '',
       defaultOpenAiCompatibleBaseUrl: geminiRuntime.getDefaultOpenAiCompatibleBaseUrl?.() || 'https://api.openai.com/v1',
@@ -94,6 +119,22 @@ function registerSettingsIpc({
     };
   });
 
+  // Ollama model list is fetched here so the renderer needs no network access (CSP connect-src 'none').
+  ipcMain.handle('fetch-ollama-models', async (_event, baseUrl) => {
+    try {
+      const base = validateBaseUrl(String(baseUrl || '').trim() || 'http://localhost:11434', 'Ollama base URL');
+      const response = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error(`Ollama API returned ${response.status}`);
+      const data = await response.json();
+      const models = (Array.isArray(data.models) ? data.models : [])
+        .map((m) => ({ name: String(m?.name || '') }))
+        .filter((m) => m.name);
+      return { success: true, models };
+    } catch (error) {
+      return { success: false, error: error.message, models: [] };
+    }
+  });
+
   ipcMain.handle('set-theme-preference', (_event, payload = {}) => {
     try {
       const requestedTheme = typeof payload === 'string'
@@ -108,6 +149,50 @@ function registerSettingsIpc({
       return { success: true, themePreference };
     } catch (error) {
       console.error('Error saving theme preference:', error);
+      return { success: false, error: error.message };
+    }
+  });
+
+  ipcMain.handle('get-cli-status', async () => {
+    const resolvedOcCmd = resolveOpenCodeCommand();
+    return {
+      antigravity: await isAntigravityInstalled().catch(() => false),
+      opencode: resolvedOcCmd !== 'opencode' && fs.existsSync(resolvedOcCmd)
+    };
+  });
+
+  // Runs the vendor's installer, so the user must confirm here in the main
+  // process; a compromised renderer cannot trigger it silently.
+  ipcMain.handle('install-antigravity-cli', async () => {
+    try {
+      if (await isAntigravityInstalled().catch(() => false)) {
+        return { success: true, alreadyInstalled: true };
+      }
+      const { dialog } = require('electron');
+      const { url } = getInstallSource();
+      const { response } = await dialog.showMessageBox({
+        type: 'question',
+        buttons: ['Install', 'Cancel'],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Install Antigravity CLI',
+        message: 'Install the Antigravity CLI (agy)?',
+        detail: `Scorpion will download Google's official installer script from:\n${url}\n\nand run it on this computer. Only continue if you trust that source.`
+      });
+      if (response !== 0) {
+        return { success: false, cancelled: true, error: 'Installation cancelled.' };
+      }
+
+      const result = await installAntigravityCli();
+      if (result.success && geminiRuntime.getActiveAiProvider() === 'antigravity') {
+        geminiRuntime.initializeAntigravityService(
+          geminiRuntime.getActiveProgrammingLanguage(),
+          geminiRuntime.getActiveAntigravityModel?.()
+        );
+        geminiRuntime.refreshAntigravityModels?.().catch(() => {});
+      }
+      return result;
+    } catch (error) {
       return { success: false, error: error.message };
     }
   });
@@ -160,16 +245,28 @@ function registerSettingsIpc({
     console.log('IPC: save-settings called');
 
     try {
+      // Validate before mutating any runtime state so a bad URL leaves settings untouched.
+      if (String(settings.openaiCompatibleBaseUrl || '').trim()) {
+        validateBaseUrl(settings.openaiCompatibleBaseUrl, 'OpenAI-compatible base URL');
+      }
+      if (String(settings.ollamaBaseUrl || '').trim()) {
+        validateBaseUrl(settings.ollamaBaseUrl, 'Ollama base URL');
+      }
+
       const appEnvironment = getAppEnvironment();
       const currentAppState = getAppState?.() || {};
       const nextAiProvider = geminiRuntime.setActiveAiProvider(settings.aiProvider);
       const nextAiProviderOrder = Array.isArray(settings.aiProviderOrder)
         ? geminiRuntime.setAiProviderOrder?.(settings.aiProviderOrder)
         : geminiRuntime.getAiProviderOrder?.();
-      const nextGeminiApiKey = String(settings.geminiApiKey || '').trim();
-      const nextAssemblyAiApiKey = String(settings.assemblyAiApiKey || '').trim();
+      const nextGeminiApiKey = resolveSecret(settings.geminiApiKey, currentAppState?.geminiApiKey);
+      const nextAssemblyAiApiKey = resolveSecret(settings.assemblyAiApiKey, currentAppState?.assemblyAiApiKey);
+      const nextOpenAiCompatibleKeyInput = resolveSecret(
+        settings.openaiCompatibleApiKey,
+        geminiRuntime.getActiveOpenAiCompatibleApiKey?.()
+      );
       const nextGeminiModel = geminiRuntime.setActiveGeminiModel(settings.geminiModel);
-      const nextOpenAiCompatibleApiKey = geminiRuntime.setActiveOpenAiCompatibleApiKey?.(settings.openaiCompatibleApiKey) || '';
+      const nextOpenAiCompatibleApiKey = geminiRuntime.setActiveOpenAiCompatibleApiKey?.(nextOpenAiCompatibleKeyInput) || '';
       const nextOpenAiCompatibleBaseUrl = geminiRuntime.setActiveOpenAiCompatibleBaseUrl?.(settings.openaiCompatibleBaseUrl) || '';
       const nextOpenAiCompatibleModel = geminiRuntime.setActiveOpenAiCompatibleModel?.(settings.openaiCompatibleModel) || '';
       const nextAntigravityModel = geminiRuntime.setActiveAntigravityModel?.(settings.antigravityModel);

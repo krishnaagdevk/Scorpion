@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:; connect-src 'none'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title></title>
   <link rel="stylesheet" href="styles.css">
@@ -26,6 +27,7 @@
       <div class="status-section">
         <div class="status-dot"></div>
         <span class="timer">00:00</span>
+        <span id="license-badge" class="license-badge hidden"></span>
         <div class="screenshot-count" id="screenshot-count">0</div>
         <button id="mobile-server-pill" class="mobile-server-pill off" type="button" data-tooltip="Mobile companion status">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -47,13 +49,13 @@
           </svg>
           <span id="oa-mode-pill-label">OA Mode</span>
         </button>
-        <button id="qa-window-pill" class="qa-window-pill off" type="button" data-tooltip="Q&A Companion: Open separate window to view questions & answers without cluttering main screen (Alt+Shift+Q)">
+        <button id="qa-window-pill" class="qa-window-pill off" type="button" data-tooltip="Q&A Panel: Toggle collapsible Q&A view inside this window (Alt+Shift+Q to pop out)">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
             <line x1="8" y1="21" x2="16" y2="21"></line>
             <line x1="12" y1="17" x2="12" y2="21"></line>
           </svg>
-          <span id="qa-window-pill-label">Q&A Window</span>
+          <span id="qa-window-pill-label">Q&A Panel</span>
         </button>
         <button id="system-checks-pill" class="system-checks-pill" type="button" data-tooltip="Pre-Flight System Checks: Verify Antigravity CLI, Audio & Screen Protection">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -106,7 +108,7 @@
             </div>
           </div>
 
-          <button id="screenshot-btn" class="action-btn screenshot-btn" type="button" aria-label="Capture screenshot">
+          <button id="screenshot-btn" class="action-btn screenshot-btn" type="button" aria-label="Capture screenshot" data-tooltip="Capture Screenshot (Alt+Shift+S)">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
               <path d="M9 2 7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/>
             </svg>
@@ -116,7 +118,7 @@
             Ask AI
           </button>
 
-          <button id="screen-ai-btn" class="action-btn screen-ai-btn" type="button" aria-label="Run screen AI analysis">
+          <button id="screen-ai-btn" class="action-btn screen-ai-btn" type="button" aria-label="Run screen AI analysis" data-tooltip="Screen AI Analysis (Alt+Shift+E)">
             Screen AI
           </button>
 
@@ -192,6 +194,24 @@
       <div id="monitor-log-list" class="monitor-log-list"></div>
     </div>
 
+    <!-- Collapsible In-Window Q&A Panel (with optional Detach to floating window) -->
+    <section id="embedded-qa-panel" class="embedded-qa-panel hidden" aria-label="Q&A Panel">
+      <header class="embedded-qa-header">
+        <div class="embedded-qa-title-group">
+          <span class="embedded-qa-title">Q&A Teleprompter</span>
+          <span id="embedded-qa-count" class="embedded-qa-count">0</span>
+        </div>
+        <div class="embedded-qa-actions">
+          <button id="embedded-qa-clear-btn" type="button" class="embedded-qa-btn" data-tooltip="Clear Q&A history">Clear</button>
+          <button id="detach-qa-btn" type="button" class="embedded-qa-btn detach-btn" data-tooltip="Detach into separate floating Q&A window">↗ Detach</button>
+          <button id="close-embedded-qa-btn" type="button" class="embedded-qa-btn close-btn" data-tooltip="Collapse Q&A panel" aria-label="Collapse Q&A panel">&times;</button>
+        </div>
+      </header>
+      <div id="embedded-qa-list" class="embedded-qa-list">
+        <div id="embedded-qa-empty" class="embedded-qa-empty">No Q&A pairs yet. Ask AI or let Auto Copilot answer a question.</div>
+      </div>
+    </section>
+
     <!-- Chat Interface -->
     <div id="chat-container" class="chat-container">
       <div class="chat-header">
@@ -215,6 +235,7 @@
           aria-pressed="true"
           data-tooltip="Toggle auto-scroll"
         >&#x21E9;</button>
+        <button id="chat-cancel-btn" class="chat-cancel-btn hidden" type="button" data-tooltip="Cancel active AI request">Stop</button>
         <button id="chat-manual-send" class="chat-manual-send" type="button">Ask</button>
       </div>
       <div id="chat-resize-handle" class="chat-resize-handle" aria-hidden="true"></div>
@@ -360,9 +381,12 @@
               <div class="settings-helper-text">Dynamically discovered from your local Antigravity CLI.</div>
             </div>
             <div class="settings-group">
-              <div class="settings-helper-text" style="color: #48bb78; font-weight: 500;">
-                &#x2705; Connected to Antigravity CLI (agy) on this machine. Runs silently in the background with zero API key required.
+              <div id="antigravity-install-status" class="settings-helper-text" style="color: #94a3b8; font-weight: 500;">
+                Checking for Antigravity CLI (agy)...
               </div>
+              <button type="button" id="install-antigravity-cli" class="settings-input-toggle hidden" style="margin-top: 8px;">
+                Install Antigravity CLI
+              </button>
             </div>
           </div>
           <div id="opencode-settings-group" class="hidden">
@@ -512,6 +536,7 @@
       <div class="loading-content">
         <div class="analyzing-icon">&#x1F9E0;</div>
         <div class="loading-text">Analyzing screen...</div>
+        <button id="cancel-ai-btn" class="cancel-ai-btn" type="button">Cancel</button>
       </div>
     </div>
     
@@ -550,7 +575,19 @@
   <div id="stealth-tooltip" class="stealth-tooltip" aria-hidden="true"></div>
 
   <!-- Stealth In-DOM Virtual Pointer -->
+  <div id="license-overlay" class="license-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="license-title">
+    <div class="license-card">
+      <h2 id="license-title">Unlock Scorpion for today</h2>
+      <p id="license-message"></p>
+      <button type="button" id="license-get-btn" class="license-btn">Get today's unlock</button>
+      <input type="text" id="license-code-input" class="settings-input" placeholder="Paste your unlock code here" autocomplete="off" spellcheck="false" aria-label="Unlock code">
+      <button type="button" id="license-redeem-btn" class="license-btn">Unlock</button>
+      <button type="button" id="license-refresh-btn" class="license-btn hidden">Check again</button>
+      <div id="license-error" class="license-error" role="alert"></div>
+    </div>
+  </div>
   <script src="../common/stealth-cursor.js"></script>
+  <script src="../qa-history/answer-formatter.js"></script>
   <script type="module" src="renderer.js"></script>
 </body>
 </html>

@@ -5,13 +5,17 @@
 // Detects the current platform and picks a sensible default target.
 
 const { spawn } = require('child_process');
+require('./build-preload').build();
 const path = require('path');
 const os = require('os');
 
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-const rawArgs = process.argv.slice(2);
+const licenseArg = process.argv.slice(2).find((a) => a.startsWith('--license='));
+const licenseMode = licenseArg ? licenseArg.split('=')[1] : 'internal';
+const rawArgs = process.argv.slice(2).filter((a) => !a.startsWith('--license='));
+const restoreLicenseConfig = require('./license-config').applyLicenseConfig(licenseMode);
 
 // Normalize user-supplied shorthand words like 'win', 'windows', 'mac', 'linux'
 const normalizedUserArgs = [];
@@ -58,6 +62,7 @@ const child = spawn(process.execPath, [builderCli, ...args], {
 });
 
 child.on('exit', (code, signal) => {
+  restoreLicenseConfig();
   if (signal) {
     process.kill(process.pid, signal);
     return;
@@ -66,6 +71,7 @@ child.on('exit', (code, signal) => {
 });
 
 child.on('error', (err) => {
+  restoreLicenseConfig();
   console.error('[run-build] Failed to spawn electron-builder:', err.message);
   process.exit(1);
 });

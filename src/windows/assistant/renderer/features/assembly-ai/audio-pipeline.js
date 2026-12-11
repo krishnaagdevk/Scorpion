@@ -72,6 +72,17 @@ export function createAudioPipeline({ sendAudioChunk, addMonitorLog }) {
   }
 
   async function getSystemAudioStream(sourceId) {
+    // Preferred: main process answers with loopback audio (see window.js).
+    try {
+      const stream = await navigator.mediaDevices.getDisplayMedia({ audio: true, video: true });
+      if (stream.getAudioTracks().length > 0) {
+        return stream;
+      }
+      stream.getTracks().forEach((track) => track.stop());
+    } catch (_displayMediaError) {
+      addMonitorLog('info', 'display-media-fallback', 'getDisplayMedia unavailable; trying legacy desktop capture', 'system');
+    }
+
     const mandatoryConstraints = {
       audio: {
         mandatory: {

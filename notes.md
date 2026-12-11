@@ -1,357 +1,161 @@
-# Open-Cluely Codebase Structure (Updated)
+# Scorpion Codebase Architecture & Module Notes
 
-This is the current architecture and file-ownership map for the repository.
-It is based on the actual code in `src/` after the renderer modular refactor.
+This document summarizes the active structure, responsibilities, and module boundaries of **Scorpion** (AI Technical Interview Prep & Meeting Co-Pilot).
 
-## 1) Runtime Architecture
+---
 
-1. **Main process boot**
-   - `src/main.js` calls `startApplication()` in `src/main-process/start-application.js`.
-2. **Environment + state**
-   - `.env` is loaded/sanitized via `src/bootstrap/environment.js`.
-   - persisted UI/runtime choices are loaded from `cache/app-state.json` via `src/services/state/app-state.js`.
-3. **Main-process composition**
-   - `start-application.js` wires:
-     - window controller
-     - screenshot manager
-     - Gemini runtime
-     - AssemblyAI streaming service
-     - all IPC handlers
-4. **Preload bridge**
-   - `src/windows/assistant/preload.js` exposes `window.electronAPI` through `contextBridge`.
-   - API is modularized in `src/windows/assistant/preload/*`.
-5. **Renderer UI**
-   - `src/windows/assistant/renderer.html` + `styles.css` define UI.
-   - `src/windows/assistant/renderer.js` orchestrates feature managers under `src/windows/assistant/renderer/features/*`.
+## 1. Entrypoints, Configuration & Scripts
 
-## 2) Top-Level Files And Folders
+### `package.json`
 
-- `package.json`: scripts, dependencies, and `electron-builder` configuration.
-- `.env` / `.env.example`: runtime secrets and defaults contract.
-- `README.md`: setup, usage, and high-level docs.
-- `BUILD_INSTRUCTIONS.md`: build/package walkthrough.
-- `SETUP-VOSK.md`: legacy STT setup notes (project now uses AssemblyAI modules in active flow).
-- `notes.md`: this architecture map.
-- `src/`: all application source.
-- `assets/`: icons and packaging assets.
-- `cache/`: generated persisted state in development (`app-state.json`).
-- `.stealth_screenshots/`: generated screenshots in development.
-- `dist/`: packaged output.
-
-## 3) `src/` Detailed File Ownership
+- Product metadata: `name: "scorpion"`, `productName: "Scorpion"`, `appId: "com.microsoft.windows.utility"`, `publisherName: "Scorpion AI"`.
+- Build targets: portable Windows (`dist/Scorpion.exe`), Windows NSIS installer (`dist/Scorpion-Setup.exe`), macOS (`.dmg`/`.zip`), Linux (`AppImage`), using `assets/scorpion.ico` and `assets/scorpion.png`.
+- Scripts: `start`, `start:hidden`, `dev`, `test`, `build`, `build:win`, `build:installer`, `build:mac`, `build:linux`.
 
 ### `src/main.js`
-- Thin entrypoint. Starts app by calling `startApplication()` and exits on fatal startup failure.
+
+- Minimal Electron entrypoint (`require('./main-process/start-application')` -> `startApplication()`).
 
 ### `src/config.js`
-- Central source of truth for:
-  - Gemini model list
-  - AssemblyAI speech model list
-  - programming-language list
-  - global shortcut definitions
-- Exposes getters/resolvers and shortcut lookup helpers.
+
+- Single source of truth for static defaults:
+  - AI providers (`gemini`, `openai-compatible`, `ollama`, `antigravity`, `opencode`, `codex`, `claude-code`) and default failover priority (`antigravity` first).
+  - Gemini model catalog & OpenAI-compatible / Ollama defaults (`http://localhost:11434`, `llama3.2`).
+  - AssemblyAI speech models (`universal-streaming-english`, `universal-streaming-multilingual`).
+  - Supported programming languages (`Python`, `Java`, `JavaScript`, `TypeScript`, `C++`, `Go`, `Rust`, `C#`, `Kotlin`).
+  - All keyboard shortcut definitions (`Alt+Shift+T`, `Q`, `S`, `A`, `E`, `G`, `N`, `I`, `C`, `P`, `D`, `M`, `H`, `V`, `X`, arrows, presets `1`–`4`).
 
 ### `src/bootstrap/environment.js`
-- Handles env file path resolution (dev vs packaged).
-- Loads `.env` with `dotenv`.
-- Normalizes values (booleans, ints, key arrays).
-- Validates required keys (`GEMINI_API_KEY`, `ASSEMBLY_AI_API_KEY`).
-- Persists settings back to `.env` through `saveApplicationEnvironment`.
 
-### `src/main-process/`
+- Normalizes runtime behavior flags (`HIDE_FROM_SCREEN_CAPTURE`, `START_HIDDEN`, `MAX_SCREENSHOTS`, `SCREENSHOT_DELAY`, `NODE_ENV`, `NODE_OPTIONS`).
+- Resolves `.env` paths cleanly across source and packaged runs without requiring API keys in `.env`.
 
-#### `src/main-process/start-application.js`
-- Main composition root for Electron app lifecycle.
-- Initializes and wires:
-  - window controller
-  - screenshot manager
-  - Gemini runtime
-  - AssemblyAI service
-  - assistant/settings/assembly IPC registrations
-- Loads persisted app state and restores model/language/opacity/key-index.
-- Registers global shortcuts and lifecycle hooks (`whenReady`, `activate`, `will-quit`).
+### `scripts/`
 
-#### `src/main-process/startup-logging.js`
-- Logs startup config values (keys presence, selected defaults, lists).
+- `run-electron.js` — Launches Electron cleanly for development/runtime.
+- `run-build.js` — Clears `ELECTRON_RUN_AS_NODE`, infers host target (`win`/`mac`/`linux`), and invokes `electron-builder`.
+- `png-to-ico.js` — Converts a 256×256+ PNG into a Windows `.ico` icon.
+- `fetch-gemini-models.js` — Helper script to query available Gemini models.
 
-#### `src/main-process/shared/safe-send.js`
-- Safe wrapper for `webContents.send` to avoid sending to destroyed/crashed renderer.
+---
 
-#### `src/main-process/features/window/window-constants.js`
-- Window defaults and constraints:
-  - default/min width/height
-  - opacity bounds and default
-  - stealth opacity delta
+## 2. Main Process Architecture (`src/main-process/`)
 
-#### `src/main-process/features/window/window-controller.js`
-- Owns BrowserWindow runtime behavior:
-  - create/destroy/get window
-  - opacity application + stealth mode toggle
-  - emergency hide behavior
-  - guarded recovery/reload handlers
-  - set/get bounds with work-area clamping
-  - global shortcut registration and movement shortcuts
+### `start-application.js`
 
-#### `src/main-process/features/assistant/gemini-runtime.js`
-- Runtime controller around `GeminiService`:
-  - model/language/key configuration
-  - active-key index tracking and persistence callback
-  - key rotation/failover logic on quota/auth errors
-  - wrapper for executing operations with automatic key fallback
+- Application composition root: creates core services, window controller, Q&A manager, optional mobile server, readiness/privacy diagnostics, IPC handlers, and lifecycle shutdown hooks.
 
-#### `src/main-process/features/assistant/screenshot-manager.js`
-- Screenshot lifecycle:
-  - stealth capture with temporary low-opacity window
-  - screenshot directory management
-  - screenshot retention cap cleanup
-  - conversion to Gemini multimodal image parts
-  - clear/cleanup helpers
+### `startup-logging.js`
 
-#### `src/main-process/features/assistant/ipc.js`
-- Assistant and AI-related IPC handlers:
-  - screenshot analysis
-  - Ask AI with transcript + optional screenshots
-  - suggestions/notes/insights/email/QA helpers
-  - clear conversation/history
-  - close app
-- Maps raw Gemini/runtime errors into user-facing messages.
+- Configures main-process console + file diagnostics cleanly.
 
-#### `src/main-process/features/settings/ipc.js`
-- Settings IPC handlers:
-  - `get-settings` returns current keys, models, languages, shortcuts, opacity
-  - `save-settings` persists `.env` + `app-state.json`, reapplies runtime config
+### `features/window/`
 
-### `src/services/`
+- `window-constants.js` — Default/minimum overlay dimensions, opacity bounds (`1/10`–`10/10`), and compact privacy opacity thresholds (`STEALTH_WINDOW_OPACITY`).
+- `window-controller.js` — Window lifecycle, positioning, size presets (`Alt+Shift+1..4`), arrow movement (`Alt+Shift+Left/Right/Up/Down`), click-through pass-through mode (`Alt+Shift+P`), dock-to-top bar (`Alt+Shift+D`), compact/quick-hide visibility controls, and screen-share exclusion toggling (`HIDE_FROM_SCREEN_CAPTURE`).
 
-#### `src/services/ai/gemini-service.js`
-- Core Gemini service wrapper:
-  - model init/re-init
-  - request queue + rate limiting + retry/backoff
-  - quota/auth error detection helpers
-  - conversation history storage
-  - feature methods (`analyzeScreenshots`, `askAiWithSessionContext`, notes/insights/etc.)
+### `features/assistant/`
 
-#### `src/services/ai/prompts.js`
-- Prompt builder library for all Gemini tasks:
-  - screenshot analysis
-  - ask-ai session mode
-  - suggestions
-  - meeting notes
-  - follow-up email
-  - direct question answering
-  - conversation insights
-- Applies programming-language preference policy and language-specific guidance.
+- `gemini-runtime.js` — Multi-provider AI execution, warm-daemon preference & sequential failover across configured providers, request cancellation, and prompt assembly delegation.
+- `screenshot-manager.js` — Desktop screenshot capture pipeline (`Alt+Shift+S`), bounded in-memory/temp storage (`MAX_SCREENSHOTS`), and selective inclusion management.
+- `ipc.js` — IPC registration for screenshots, Ask AI, Screen AI, Suggest, Notes, Insights, `/btw` quick inline queries, stream cancellation, and provider actions.
 
-#### `src/services/assembly-ai/service.js`
-- AssemblyAI streaming backend:
-  - per-source WS connect/start/stop
-  - partial/final transcript events to renderer
-  - audio chunk intake and heartbeat/drop debug
-  - source state resets and cleanup
-  - non-streaming transcription endpoint flow (`upload` -> `transcript` -> polling)
+### `features/qa-history/`
 
-#### `src/services/assembly-ai/stt-history.js`
-- Merges and buffers final STT segments per source.
-- Flushes merged transcripts into Gemini history on pause/stop/termination.
-- Handles overlap-aware transcript merge to reduce duplicate fragments.
+- `qa-manager.js` — Real-time sync between assistant AI turns and the dedicated Q&A Companion window (`Alt+Shift+Q`), supporting structured card updates, language re-translation, undo/recall, and Markdown export.
 
-#### `src/services/assembly-ai/ipc.js`
-- IPC adapter for AssemblyAI service:
-  - start/stop voice recognition
-  - audio chunk forwarding
-  - desktop source listing
-  - offline transcription call
+### `features/mobile-server/`
 
-#### `src/services/state/app-state.js`
-- Persisted app-state read/write/sanitize for `cache/app-state.json`.
-- Stores key index, selected models/language, and window opacity level.
+- `server.js` & `mobile.html` — **Opt-in** companion HTTP/WebSocket viewer (`SCORPION_ENABLE_MOBILE_SERVER=true`, default port `7823`) secured with bearer token auth. Disabled by default.
+
+### `features/settings/`
+
+- `ipc.js` — Loads and saves Settings UI configuration, lists/refreshes local AI CLI models, and exposes pre-flight readiness & local privacy diagnostics.
+
+### `shared/`
+
+- `safe-send.js` — Safely dispatches IPC payloads while guarding against destroyed/closed `BrowserWindow` instances.
+- `stream-forwarder.js` — Coordinates streamed token events cleanly across renderer windows.
+
+---
+
+## 3. Domain Services (`src/services/`)
+
+### `services/ai/`
+
+- `antigravity-service.js` — Local Antigravity CLI (`agy`) integration using a persistent `stream-json` warm daemon with request timeout and cancellation support.
+- `opencode-service.js` — Local OpenCode CLI (`opencode`) integration with model discovery/caching, timeouts, and queued execution.
+- `gemini-service.js` — Google Gemini SDK client supporting multi-key rotation and image/screen-context inputs.
+- `openai-compatible-service.js` — Generic OpenAI-compatible chat/streaming endpoint service.
+- `ollama-service.js` — Local Ollama REST integration + installed model lookup.
+- `cli-agent-service.js` — External CLI agent wrapper (`codex`, `claude-code`, or custom commands).
+- `prompts.js` — Domain-aware prompt builders with fast-path compaction for concise requests (`Suggest`, `/btw`) and structured technical walkthrough prompts for coding/architecture questions.
+- `cli-latency-logger.js` — Timestamped timing diagnostics for spawn, first byte, first token, and total turn duration.
+
+### `services/assembly-ai/` & `services/stt/`
+
+- `assembly-ai/service.js` — Real-time AssemblyAI streaming WebSocket client (`universal-streaming-english`, `universal-streaming-multilingual`).
+- `assembly-ai/stt-history.js` — Tracks transcribed dialogue history by channel (`system` vs `mic`).
+- `assembly-ai/ipc.js` — Main-process STT lifecycle and chunk routing.
+- `stt/windows-speech-service.js` & `windows-speech-worker.ps1` — Offline Windows Native Speech (`System.Speech`) fallback worker.
+
+### `services/ocr/`, `services/state/`, `services/system/`, `services/telemetry/`
+
+- `ocr/service.js` — Local OCR helper extracting problem text from captured screenshots (using bundled `eng.traineddata` / system OCR).
+- `state/app-state.js` — Encrypted persistence for API keys and user settings via Electron `safeStorage`.
+- `system/system-readiness.js` — Pre-flight checks covering AI CLIs, audio pipelines, OCR readiness, and screen-share capability.
+- `telemetry/environment-audit.js` & `telemetry/session-telemetry.js` — Local privacy-posture checks (screen-capture exclusion status, encryption posture, mobile server opt-in state) and in-session latency tracking.
+
+---
+
+## 4. Windows & Renderer Architecture (`src/windows/`)
+
+### `src/windows/common/`
+
+- `stealth-cursor.js` — Shared non-focus-stealing window helper (`initInputOnlyFocus`, `isTextEditableElement`, and custom overlay pointer toggle).
 
 ### `src/windows/assistant/`
 
-#### `src/windows/assistant/window.js`
-- BrowserWindow creation/config for transparent overlay window.
-- Permission handlers for media/microphone.
-- Content protection setup (`setContentProtection`).
-- Initial visibility behavior (`launchHidden` aware).
+- `window.js` — Configures the compact frameless always-on-top overlay with `focusable: false` default, display protection flags, and `contextIsolation: true`.
+- `preload.js` + `preload/` (`create-electron-api.js`, `actions.js`, `listeners.js`, `helpers.js`) — Explicitly scoped `window.electronAPI` bridge.
+- `index.html`, `styles.css`, `renderer.js`, `pcm-capture-worklet.js`, `tauri-bridge.js`, `renderer-globals.d.ts`.
+- `renderer/features/`:
+  - `ai-context/` (`message-types.js`, `message-store.js`, `context-bundle.js`, `toggle-ui.js`) — Selective per-item AI context inclusion and token-budget bundling.
+  - `chat/` (`chat-ui-manager.js`) — Incremental XSS-safe Markdown & code-block streaming, cancel button handling, auto-scroll gating, and `/btw` handling.
+  - `layout/` (`window-adjustments.js`) — Edge resize handles and bounds updates.
+  - `listeners/` (`event-listeners.js`, `ipc-listeners.js`) — Unified DOM and IPC wiring.
+  - `settings/` (`shortcut-manager.js`, `settings-panel-manager.js`) — Shortcut rendering and tabbed Settings panel logic.
+  - `transcription/` & `assembly-ai/` (`transcription-manager.js`, `source-state.js`, `audio-pipeline.js`, `transcript-buffer.js`) — 16 kHz audio capture, desktop loopback/mic toggles, live monitor log, and utterance buffering.
 
-#### `src/windows/assistant/preload.js`
-- Exposes `window.electronAPI` through `contextBridge`.
-- Uses `createElectronApi` factory from `preload/create-electron-api.js`.
+### `src/windows/qa-history/`
 
-#### `src/windows/assistant/preload/create-electron-api.js`
-- Composes invoke and event API modules into one renderer-facing object.
+- `window.js`, `preload.js`, `renderer.html`, `styles.css`, `renderer.js`, `answer-formatter.js` — Dedicated Interview Q&A Companion window with **Flashcard** vs **Full Teleprompter** views, pinned **Time / Space / Pitfall** code header strips, clarifying & follow-up question chips, one-click language re-translation (`Python`, `Java`, `C++`, `TypeScript`, `Go`), search/filter pills, undo/recall, and Markdown (`.md`) export.
 
-#### `src/windows/assistant/preload/actions.js`
-- All `ipcRenderer.invoke` wrappers used by renderer.
-- Includes fallbacks and consistent logging through helper factory.
+---
 
-#### `src/windows/assistant/preload/listeners.js`
-- Renderer event subscription wrappers for all push events from main process.
+## 5. Automated Tests (`test/`)
 
-#### `src/windows/assistant/preload/helpers.js`
-- Utility factories:
-  - `invokeWithFallback`
-  - `createEventListener`
+Run all tests cleanly via Node's built-in test runner:
 
-#### `src/windows/assistant/renderer.html`
-- Main UI layout:
-  - top controls and action buttons
-  - transcription monitor
-  - AI chat area + composer
-  - settings panel
-  - close confirmation modal
-  - loading/emergency overlays
-  - resize handles
+```bash
+npm test
+```
 
-#### `src/windows/assistant/styles.css`
-- Full visual system for overlay UI:
-  - glass theme variables
-  - chat/transcription/settings styling
-  - dark theme support
-  - resize-handle and interaction styling
-  - responsive layout behavior
+Current test suites:
 
-#### `src/windows/assistant/renderer-globals.d.ts`
-- Global renderer typing for `window.electronAPI`.
+- `test/ai-services.test.js` — AI provider failover, timeouts, fast-path prompts, and CLI helpers
+- `test/chat-format.test.js` — Incremental streaming & XSS-safe Markdown formatting
+- `test/ocr-service.test.js` — OCR extraction helper behavior
+- `test/readiness-and-qa.test.js` — System readiness, privacy telemetry, and Q&A companion features
+- `test/security-hardening.test.js` — `safeStorage` encryption, mobile server opt-in & token auth, environment safety
+- `test/stealth-pointer.test.js` — Input-only focus & overlay pointer helpers
+- `test/stt-service.test.js` — AssemblyAI & speech service buffering/state
 
-#### `src/windows/assistant/pcm-capture-worklet.js`
-- AudioWorklet processor that batches PCM float samples and posts chunks to main thread.
+---
 
-#### `src/windows/assistant/renderer.js`
-- Renderer composition root.
-- Instantiates managers and wires dependencies:
-  - message store/context bundle
-  - chat UI manager
-  - window adjustment manager
-  - shortcut manager
-  - settings panel manager
-  - transcription manager
-  - listener modules
-- Owns high-level UI actions and feature flows:
-  - Ask AI / Screen AI
-  - suggestions/notes/insights
-  - theme switching
-  - feedback/loading overlays
-  - close confirmation
+## 6. Contributor Guidelines
 
-### `src/windows/assistant/renderer/features/ai-context/`
-
-#### `message-types.js`
-- Message-type classification and context/summary line formatting rules.
-
-#### `message-store.js`
-- In-memory chat message records:
-  - add/clear/find
-  - toggle `includeInAi`
-  - inclusion rules for AI context
-
-#### `context-bundle.js`
-- Builds token-budgeted AI context bundle from included messages.
-- Produces:
-  - `contextString`
-  - `transcriptContext`
-  - `sessionSummary`
-  - enabled screenshot IDs
-
-#### `toggle-ui.js`
-- Applies include/exclude toggle state to rendered chat message DOM.
-
-### `src/windows/assistant/renderer/features/chat/`
-
-#### `chat-ui-manager.js`
-- Chat rendering and local UX behavior:
-  - message card rendering
-  - AI formatting for markdown-like blocks
-  - auto-scroll behavior
-  - composer auto-resize
-  - manual context message submission
-
-### `src/windows/assistant/renderer/features/layout/`
-
-#### `window-adjustments.js`
-- Renderer-side window resize handle behavior.
-- Uses `electronAPI.getWindowBounds/setWindowBounds` and pointer events.
-- Enforces chat fill layout after viewport changes.
-
-### `src/windows/assistant/renderer/features/listeners/`
-
-#### `event-listeners.js`
-- All DOM/event wiring in one place:
-  - button clicks
-  - chat input handlers
-  - keyboard shortcuts
-  - context-menu/select/drag suppression
-
-#### `ipc-listeners.js`
-- All renderer IPC subscriptions:
-  - screenshot/analysis/status events
-  - STT status/partial/final/error/stopped events
-  - global shortcut events
-  - STT debug event relay to monitor log
-  - global renderer error/unhandled rejection logging
-
-### `src/windows/assistant/renderer/features/settings/`
-
-#### `shortcut-manager.js`
-- Parses accelerator strings and evaluates keyboard events against shortcut ids.
-- Renders read-only shortcut list in settings panel.
-
-#### `settings-panel-manager.js`
-- Settings panel behavior:
-  - load and populate fields/options from `getSettings`
-  - opacity label handling
-  - save/apply settings via `saveSettings`
-
-### `src/windows/assistant/renderer/features/transcription/`
-
-#### `transcription-manager.js`
-- Renderer-side transcription orchestration:
-  - source toggles and status state
-  - monitor UI updates and monitor logs
-  - mic/system start/stop lifecycle
-  - partial/final transcript handling
-  - buffering/flush integration
-
-### `src/windows/assistant/renderer/features/assembly-ai/`
-
-#### `source-state.js`
-- Shared source selection/status/active state model for renderer.
-
-#### `audio-pipeline.js`
-- WebAudio capture and processing pipeline:
-  - desktop/mic stream handling
-  - downsampling to 16 kHz
-  - frame batching and PCM16 conversion
-  - chunk emission via `sendAudioChunk`
-
-#### `transcript-buffer.js`
-- Final transcript merge/buffer/flush logic in renderer before chat commit.
-
-### `src/windows/legacy/`
-
-#### `whisper-worker.js`
-- Legacy Whisper worker implementation (not in active production flow).
-
-#### `renderer-whisper-backup.js`
-- Legacy backup renderer for old Whisper-based approach.
-
-#### `renderer-webspeech-broken.js`
-- Legacy experimental Web Speech renderer (deprecated/broken path).
-
-## 4) Quick Boundaries (What Goes Where)
-
-- **`src/main-process/**`**: Electron main-process orchestration and IPC registration.
-- **`src/services/**`**: reusable domain logic (AI, STT, state persistence).
-- **`src/windows/assistant/preload/**`**: secure IPC bridge exposed to renderer.
-- **`src/windows/assistant/renderer/features/**`**: renderer feature modules only.
-- **`src/windows/legacy/**`**: reference-only old experiments.
-
-## 5) Practical Guidance For New Changes
-
-- Add new renderer behavior under `renderer/features/*` and keep `renderer.js` as composition/orchestration.
-- Add new invoke/listener APIs under `windows/assistant/preload/*` and register matching IPC in main process.
-- Keep configurable lists/defaults/shortcuts in `src/config.js`.
-- When adding env fields, update together:
-  - `src/bootstrap/environment.js`
-  - `.env.example`
-  - `README.md`
+- Add new renderer behavior under `src/windows/assistant/renderer/features/*` and keep `renderer.js` focused on module composition.
+- Expose new IPC channels strictly through `src/windows/*/preload*` with matching handlers in `src/main-process/`.
+- Keep provider IDs, model catalogs, language options, and keyboard shortcuts centralized in `src/config.js`.
+- Update `.env.example`, `src/bootstrap/environment.js`, and `README.md` together whenever adding optional runtime environment variables.

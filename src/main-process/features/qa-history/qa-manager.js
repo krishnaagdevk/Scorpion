@@ -13,7 +13,7 @@ function resolveUsableSafeStorage(override) {
   }
 }
 
-function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, getInitialClickThrough, safeStorage }) {
+function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, getInitialClickThrough, safeStorage, sendToMainWindow }) {
   // Privacy: history is encrypted at rest with the OS keychain when available.
   // Plaintext files from older versions still load and are re-saved encrypted.
   const storage = resolveUsableSafeStorage(safeStorage);
@@ -95,6 +95,11 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
   }
 
   function sendToQaWindow(channel, data) {
+    if (typeof sendToMainWindow === 'function') {
+      try {
+        sendToMainWindow(channel, data);
+      } catch (_) {}
+    }
     if (qaWindow && !qaWindow.isDestroyed() && qaWindow.webContents) {
       try {
         if (qaWindow.webContents.isLoading && qaWindow.webContents.isLoading()) {
@@ -121,7 +126,13 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
           qaWindow.restore();
         }
         qaWindow.showInactive();
+        if (typeof qaWindow.moveTop === 'function') {
+          qaWindow.moveTop();
+        }
       } catch (err) {}
+      if (typeof sendToMainWindow === 'function') {
+        try { sendToMainWindow('qa-window-status', { isOpen: true }); } catch (_) {}
+      }
       return qaWindow;
     }
 
@@ -138,8 +149,14 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
         autoShow: true,
         onClosed: () => {
           qaWindow = null;
+          if (typeof sendToMainWindow === 'function') {
+            try { sendToMainWindow('qa-window-status', { isOpen: false }); } catch (_) {}
+          }
         }
       });
+      if (typeof sendToMainWindow === 'function') {
+        try { sendToMainWindow('qa-window-status', { isOpen: true }); } catch (_) {}
+      }
     } catch (err) {}
 
     return qaWindow;
@@ -148,6 +165,9 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
   function closeQaWindow() {
     if (qaWindow && !qaWindow.isDestroyed()) {
       try {
+        if (typeof qaWindow.setFocusable === 'function') {
+          qaWindow.setFocusable(false);
+        }
         qaWindow.hide();
       } catch (err) {
         try {
@@ -155,6 +175,9 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
         } catch (closeErr) {}
         qaWindow = null;
       }
+    }
+    if (typeof sendToMainWindow === 'function') {
+      try { sendToMainWindow('qa-window-status', { isOpen: false }); } catch (_) {}
     }
   }
 
@@ -270,8 +293,15 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
   }
 
   function registerIpc(ipcMain) {
-    ipcMain.handle('close-qa-window', () => {
+    ipcMain.handle('close-qa-window', (event) => {
       closeQaWindow();
+      try {
+        const { BrowserWindow } = require('electron');
+        const senderWin = event?.sender ? BrowserWindow.fromWebContents(event.sender) : null;
+        if (senderWin && !senderWin.isDestroyed() && senderWin.isVisible()) {
+          senderWin.hide();
+        }
+      } catch (_) {}
       return { success: true, isOpen: false };
     });
 
@@ -298,7 +328,7 @@ function createQaManager({ app, screen, getAppEnvironment, getInitialOpacity, ge
 
     ipcMain.handle('qa-window-toggle-pin', (_event, enabled) => {
       if (qaWindow && !qaWindow.isDestroyed()) {
-        qaWindow.setAlwaysOnTop(Boolean(enabled));
+        qaWindow.setAlwaysOnTop(true, Boolean(enabled) ? 'pop-up-menu' : 'floating');
       }
       return { success: true };
     });

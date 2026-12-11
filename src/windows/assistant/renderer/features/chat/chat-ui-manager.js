@@ -6,7 +6,7 @@ export function createChatUiManager({
     chatManualSend,
     messageStore,
     maxChatInputHeight,
-    escapeHtml,
+    escapeHtml: escapeHtmlProp,
     updateUi,
     onMessagesChanged,
     showFeedback,
@@ -14,6 +14,15 @@ export function createChatUiManager({
     isAutoScrollEnabled = () => true,
     onMessageSubmitted
 }) {
+    const safeEscapeHtml = typeof escapeHtmlProp === 'function'
+        ? escapeHtmlProp
+        : (val) => String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+
     function autoRepairIncompleteMarkdown(text) {
         if (!text) return '';
         let sanitized = String(text);
@@ -33,37 +42,48 @@ export function createChatUiManager({
         return sanitized;
     }
 
-    function formatResponse(text, isStreaming = false) {
-        if (!text) return '';
-        const workingText = isStreaming ? autoRepairIncompleteMarkdown(text) : String(text);
-
-        let formatted = workingText
-            .replace(/```(\w+)?\n([\s\S]*?)```/g, (_m, lang, code) => {
-                const displayLang = lang || 'code';
-                return `<div class="code-block-wrapper"><div class="code-block-header"><span class="code-lang">${displayLang}</span><button class="copy-code-btn" type="button">Copy Code</button></div><pre><code class="language-${displayLang}">${code}</code></pre></div>`;
-            })
+    function formatProseSegment(escapedSegment) {
+        let formatted = escapedSegment
             .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-            .replace(/\*(.*?)\*/g, '<em>$1</em>');
+            .replace(/\*(.*?)\*/g, '<em>$1</em>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>');
 
-        // Teleprompter Say this (Opening / Headline / Direct)
         formatted = formatted.replace(
-            /(?:<strong>)?(?:[💬🎙️]\s*)?Say this(?:\s*\([^)]+\))?:?(?:<\/strong>)?:?\s*(?:<br>|\n)*([“"'][^<>\n]+[”"']|[^\n<]+(?=\n\n|<br><br>|<strong>|$))/i,
+            /(?:<strong>)?(?:[💬🎙️]\s*)?Say this(?:\s*\([^)]+\))?:?(?:<\/strong>)?:?\s*(?:<br>|\n)*([“"&#39;][^<\n]+[”"&#39;]|[^\n<]+(?=\n\n|<br><br>|<strong>|$))/i,
             '<div class="teleprompter-say-this"><div class="teleprompter-say-header"><span class="say-icon">🎙️</span><span>Say this (Opening)</span></div><div class="teleprompter-say-body">$1</div></div>'
         );
 
-        // Teleprompter Question detected
         formatted = formatted.replace(
             /(?:<strong>)?🎯\s*Question:?(?:<\/strong>)?:?\s*([^<\n]+)/i,
             '<div class="teleprompter-question"><span class="teleprompter-badge">🎯 Question</span><span class="teleprompter-qtext">$1</span></div>'
         );
 
-        // Teleprompter /btw Quick Answer detected
         formatted = formatted.replace(
             /(?:<strong>)?💬\s*\/btw\s*(?:Quick Answer)?:?(?:<\/strong>)?:?/i,
             '<div class="teleprompter-say-header"><span class="say-icon">💬</span><span class="btw-badge">/btw Quick Answer</span></div>'
         );
 
+        return formatted;
+    }
+
+    function formatResponse(text, isStreaming = false) {
+        if (!text) return '';
+        const workingText = isStreaming ? autoRepairIncompleteMarkdown(text) : String(text);
+
+        const codeBlocks = [];
+        const withPlaceholders = workingText.replace(/```([a-zA-Z0-9_\-+]*)?\n?([\s\S]*?)```/g, (_m, lang, code) => {
+            const idx = codeBlocks.length;
+            const displayLang = safeEscapeHtml(lang || 'code');
+            const escapedCode = safeEscapeHtml(code);
+            codeBlocks.push(
+                `<div class="code-block-wrapper"><div class="code-block-header"><span class="code-lang">${displayLang}</span><button class="copy-code-btn" type="button">Copy Code</button></div><pre><code class="language-${displayLang}">${escapedCode}</code></pre></div>`
+            );
+            return `\x00CODE_BLOCK_${idx}\x00`;
+        });
+
+        let formatted = formatProseSegment(safeEscapeHtml(withPlaceholders));
         formatted = formatted.replace(/\n/g, '<br>');
+        formatted = formatted.replace(/\x00CODE_BLOCK_(\d+)\x00/g, (_m, idx) => codeBlocks[Number(idx)] || '');
 
         if (isStreaming) {
             formatted += '<span class="streaming-cursor" aria-hidden="true"></span>';
@@ -114,7 +134,7 @@ export function createChatUiManager({
         let icon = '\u2139\uFE0F';
         let label = '';
         let contentClass = 'message-content';
-        let safeContent = escapeHtml(content);
+        let safeContent = safeEscapeHtml(content);
 
         switch (type) {
             case 'voice':
@@ -148,7 +168,7 @@ export function createChatUiManager({
         const toggleHtml = record.canToggleAi
             ? `<button class="ai-include-toggle ${record.includeInAi ? 'included' : 'excluded'}" data-message-id="${record.id}" type="button" aria-label="Toggle AI context" aria-pressed="${record.includeInAi ? 'true' : 'false'}">${record.includeInAi ? '-' : '+'}</button>`
             : '';
-        const copyHtml = `<button class="message-copy-btn" data-message-id="${record.id}" type="button" aria-label="Copy message"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg></button>`;
+        const copyHtml = `<button class="message-copy-btn" data-message-id="${record.id}" type="button" aria-label="Copy message"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg><span class="copy-btn-label">Copy</span></button>`;
         const messageActionsHtml = `<span class="message-actions">${toggleHtml}${copyHtml}</span>`;
         const exclusionHtml = record.canToggleAi
             ? '<div class="ai-excluded-note">Excluded from AI context</div>'
@@ -235,28 +255,219 @@ export function createChatUiManager({
         }
     }
 
+    function createCodeBlockElement(lang) {
+        const displayLang = String(lang || 'code').trim() || 'code';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const header = document.createElement('div');
+        header.className = 'code-block-header';
+
+        const langSpan = document.createElement('span');
+        langSpan.className = 'code-lang';
+        langSpan.textContent = displayLang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.type = 'button';
+        copyBtn.textContent = 'Copy Code';
+
+        header.appendChild(langSpan);
+        header.appendChild(copyBtn);
+
+        const pre = document.createElement('pre');
+        const codeEl = document.createElement('code');
+        codeEl.className = `language-${displayLang}`;
+        pre.appendChild(codeEl);
+
+        wrapper.appendChild(header);
+        wrapper.appendChild(pre);
+        return { wrapper, codeEl };
+    }
+
     function createStreamingSession(messageId) {
         let targetText = '';
         let displayedText = '';
+        let renderedRawText = '';
+        let lineBuffer = '';
+        let inCodeFence = false;
+        let activeCodeEl = null;
+        let activeLineEl = null;
+        let cursorEl = null;
+        let initializedDom = false;
         let animFrameId = null;
         let isFinalized = false;
+
+        function getContentEl() {
+            if (!chatMessagesElement) return null;
+            const messageEl = chatMessagesElement.querySelector(`[data-message-id="${messageId}"]`);
+            return messageEl ? messageEl.querySelector('.message-content') : null;
+        }
+
+        function canUseIncrementalDom(contentEl) {
+            return Boolean(
+                contentEl &&
+                typeof document !== 'undefined' &&
+                typeof document.createElement === 'function' &&
+                typeof contentEl.insertBefore === 'function' &&
+                typeof contentEl.appendChild === 'function'
+            );
+        }
+
+        function ensureCursor(contentEl) {
+            if (!cursorEl) {
+                cursorEl = document.createElement('span');
+                cursorEl.className = 'streaming-cursor';
+                cursorEl.setAttribute('aria-hidden', 'true');
+            }
+            if (cursorEl.parentNode !== contentEl) {
+                contentEl.appendChild(cursorEl);
+            }
+            return cursorEl;
+        }
+
+        function insertBeforeCursor(contentEl, node) {
+            const cursor = ensureCursor(contentEl);
+            contentEl.insertBefore(node, cursor);
+        }
+
+        function clearActiveLineEl() {
+            if (activeLineEl && activeLineEl.parentNode) {
+                activeLineEl.parentNode.removeChild(activeLineEl);
+            }
+            activeLineEl = null;
+        }
+
+        function renderLineElement(lineText) {
+            const span = document.createElement('span');
+            span.className = 'stream-line';
+            span.innerHTML = formatProseSegment(safeEscapeHtml(lineText));
+            return span;
+        }
+
+        function appendDeltaToDom(delta, flushAll = false) {
+            const contentEl = getContentEl();
+            if (!canUseIncrementalDom(contentEl)) {
+                updateChatMessageContent(messageId, displayedText, { isStreaming: !flushAll });
+                return;
+            }
+
+            const shouldAutoScroll = isChatNearBottom();
+            if (!initializedDom) {
+                contentEl.innerHTML = '';
+                initializedDom = true;
+            }
+
+            const record = messageStore.findById(messageId);
+            if (record) {
+                record.content = displayedText;
+            }
+
+            lineBuffer += delta;
+
+            while (true) {
+                const nlIdx = lineBuffer.indexOf('\n');
+                if (nlIdx === -1) {
+                    break;
+                }
+
+                const line = lineBuffer.slice(0, nlIdx);
+                lineBuffer = lineBuffer.slice(nlIdx + 1);
+
+                if (inCodeFence) {
+                    if (/^\s*```\s*$/.test(line)) {
+                        inCodeFence = false;
+                        activeCodeEl = null;
+                    } else if (activeCodeEl) {
+                        activeCodeEl.appendChild(document.createTextNode(`${line}\n`));
+                    }
+                    continue;
+                }
+
+                const openFenceMatch = line.match(/^\s*```([a-zA-Z0-9_\-+]*)\s*$/);
+                if (openFenceMatch) {
+                    clearActiveLineEl();
+                    const { wrapper, codeEl } = createCodeBlockElement(openFenceMatch[1]);
+                    insertBeforeCursor(contentEl, wrapper);
+                    inCodeFence = true;
+                    activeCodeEl = codeEl;
+                    continue;
+                }
+
+                clearActiveLineEl();
+                if (line.length > 0) {
+                    insertBeforeCursor(contentEl, renderLineElement(line));
+                }
+                insertBeforeCursor(contentEl, document.createElement('br'));
+            }
+
+            if (flushAll) {
+                if (lineBuffer.length > 0) {
+                    if (inCodeFence) {
+                        if (!/^\s*```\s*$/.test(lineBuffer) && activeCodeEl) {
+                            activeCodeEl.appendChild(document.createTextNode(lineBuffer));
+                        }
+                        inCodeFence = false;
+                        activeCodeEl = null;
+                    } else {
+                        clearActiveLineEl();
+                        insertBeforeCursor(contentEl, renderLineElement(lineBuffer));
+                    }
+                    lineBuffer = '';
+                } else {
+                    clearActiveLineEl();
+                }
+
+                if (cursorEl && cursorEl.parentNode) {
+                    cursorEl.parentNode.removeChild(cursorEl);
+                }
+                cursorEl = null;
+            } else if (!inCodeFence) {
+                if (lineBuffer.length > 0 && !/^\s*`{1,3}/.test(lineBuffer)) {
+                    if (!activeLineEl) {
+                        activeLineEl = document.createElement('span');
+                        activeLineEl.className = 'stream-line stream-line-partial';
+                        insertBeforeCursor(contentEl, activeLineEl);
+                    }
+                    activeLineEl.innerHTML = formatProseSegment(safeEscapeHtml(lineBuffer));
+                } else {
+                    clearActiveLineEl();
+                }
+                ensureCursor(contentEl);
+            } else {
+                // Inside an open code fence: stream non-backtick partial lines directly to <code> text node
+                if (lineBuffer.length > 0 && !lineBuffer.trimStart().startsWith('`') && activeCodeEl) {
+                    activeCodeEl.appendChild(document.createTextNode(lineBuffer));
+                    lineBuffer = '';
+                }
+                ensureCursor(contentEl);
+            }
+
+            renderedRawText = displayedText;
+
+            if (shouldAutoScroll && isAutoScrollEnabled()) {
+                chatMessagesElement.scrollTop = chatMessagesElement.scrollHeight;
+            }
+        }
 
         function tick() {
             if (displayedText.length < targetText.length) {
                 const remaining = targetText.length - displayedText.length;
-                // High-performance streaming for live interviews:
-                // Instantly catch up with streamed tokens (at least 20-50 chars per frame, or entire backlog if > 150)
                 const step = remaining > 150 ? remaining : (remaining > 50 ? 30 : (remaining > 15 ? 15 : remaining));
                 const nextLength = Math.min(targetText.length, displayedText.length + step);
+                const delta = targetText.slice(displayedText.length, nextLength);
                 displayedText = targetText.slice(0, nextLength);
 
-                const stillStreaming = !isFinalized || displayedText.length < targetText.length;
-                updateChatMessageContent(messageId, displayedText, { isStreaming: stillStreaming });
+                const flushNow = isFinalized && displayedText.length === targetText.length;
+                appendDeltaToDom(delta, flushNow);
 
-                animFrameId = requestAnimationFrame(tick);
+                if (!flushNow) {
+                    animFrameId = requestAnimationFrame(tick);
+                } else {
+                    animFrameId = null;
+                }
             } else if (isFinalized) {
-                // Done rendering complete response, remove blinking streaming cursor
-                updateChatMessageContent(messageId, targetText, { isStreaming: false });
+                appendDeltaToDom('', true);
                 animFrameId = null;
             } else {
                 animFrameId = null;
@@ -274,6 +485,16 @@ export function createChatUiManager({
         function complete(finalText) {
             isFinalized = true;
             if (typeof finalText === 'string' && finalText.length > 0) {
+                if (renderedRawText && !finalText.startsWith(renderedRawText)) {
+                    // Divergent final text (e.g. non-streamed fallback): reset incremental state cleanly
+                    displayedText = '';
+                    renderedRawText = '';
+                    lineBuffer = '';
+                    inCodeFence = false;
+                    activeCodeEl = null;
+                    activeLineEl = null;
+                    initializedDom = false;
+                }
                 targetText = finalText;
             }
             if (!animFrameId) {
@@ -293,7 +514,19 @@ export function createChatUiManager({
         function reset(prefix = '') {
             targetText = prefix;
             displayedText = '';
-            updateChatMessageContent(messageId, prefix || '...', { isStreaming: true });
+            renderedRawText = '';
+            lineBuffer = '';
+            inCodeFence = false;
+            activeCodeEl = null;
+            activeLineEl = null;
+            cursorEl = null;
+            initializedDom = false;
+            if (prefix) {
+                displayedText = prefix;
+                appendDeltaToDom(prefix, false);
+            } else {
+                updateChatMessageContent(messageId, '...', { isStreaming: true });
+            }
         }
 
         return { appendChunk, complete, abort, reset };
@@ -330,6 +563,7 @@ export function createChatUiManager({
         addChatMessage,
         updateChatMessageContent,
         createStreamingSession,
+        formatResponse,
         autoResizeManualInput,
         submitManualContextMessage,
         updateManualComposerState,

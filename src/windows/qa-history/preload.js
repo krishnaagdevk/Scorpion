@@ -8,8 +8,14 @@ contextBridge.exposeInMainWorld('qaApi', {
   translateCodeSnippet: (payload) => ipcRenderer.invoke('translate-code-snippet', payload),
   askFollowUpQuestion: (payload) => ipcRenderer.invoke('ask-follow-up-question', payload),
   closeQaWindow: () => ipcRenderer.invoke('close-qa-window'),
+  copyToClipboard: (text) => ipcRenderer.invoke('copy-to-clipboard', text),
   toggleAlwaysOnTop: (enabled) => ipcRenderer.invoke('qa-window-toggle-pin', enabled),
-  moveWindowBy: (deltaX, deltaY) => ipcRenderer.invoke('move-window-by', { deltaX, deltaY }),
+  getWindowBounds: () => ipcRenderer.invoke('get-window-bounds'),
+  moveWindowBy: (deltaX, deltaY, opts) => ipcRenderer.invoke('move-window-by', {
+    deltaX,
+    deltaY,
+    ...(opts && typeof opts === 'object' ? opts : {})
+  }),
   resizeWindowBy: (params) => ipcRenderer.invoke('resize-window-by', params),
   setWindowFocusable: (enabled) => ipcRenderer.invoke('set-window-focusable', enabled),
   toggleClickThrough: (enabled) => ipcRenderer.invoke('toggle-click-through', enabled),

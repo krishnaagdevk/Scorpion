@@ -1,0 +1,742 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "louvain",
+  "totalFiles": 84,
+  "totalBatches": 5,
+  "exportsByPath": {
+    ".npmrc": [],
+    "scripts/fetch-gemini-models.js": [],
+    "scripts/png-to-ico.js": [],
+    "scripts/run-build.js": [],
+    "scripts/run-electron.js": [],
+    "src/bootstrap/environment.js": [],
+    "src/config.js": [],
+    "src/main-process/features/assistant/gemini-runtime.js": [],
+    "src/main-process/features/assistant/ipc.js": [],
+    "src/main-process/features/assistant/screenshot-manager.js": [],
+    "src/main-process/features/mobile-server/server.js": [],
+    "src/main-process/features/qa-history/qa-manager.js": [],
+    "src/main-process/features/settings/ipc.js": [],
+    "src/main-process/features/window/window-constants.js": [],
+    "src/main-process/features/window/window-controller.js": [],
+    "src/main-process/shared/safe-send.js": [],
+    "src/main-process/start-application.js": [],
+    "src/main-process/startup-logging.js": [],
+    "src/main.js": [],
+    "src/services/ai/antigravity-service.js": [],
+    "src/services/ai/cli-agent-service.js": [],
+    "src/services/ai/gemini-service.js": [],
+    "src/services/ai/ollama-service.js": [],
+    "src/services/ai/opencode-installer.js": [],
+    "src/services/ai/opencode-service.js": [],
+    "src/services/ai/prompts.js": [],
+    "src/services/assembly-ai/ipc.js": [],
+    "src/services/assembly-ai/service.js": [],
+    "src/services/assembly-ai/stt-history.js": [],
+    "src/services/ocr/service.js": [],
+    "src/services/state/app-state.js": [],
+    "src/services/stt/windows-speech-service.js": [],
+    "src/services/system/system-readiness.js": [],
+    "src/windows/assistant/pcm-capture-worklet.js": [],
+    "src/windows/assistant/preload.js": [],
+    "src/windows/assistant/preload/actions.js": [],
+    "src/windows/assistant/preload/create-electron-api.js": [],
+    "src/windows/assistant/preload/helpers.js": [],
+    "src/windows/assistant/preload/listeners.js": [],
+    "src/windows/assistant/renderer-globals.d.ts": [],
+    "src/windows/assistant/renderer.js": [],
+    "src/windows/assistant/renderer/features/ai-context/context-bundle.js": [
+      "buildFilteredAiContextBundle"
+    ],
+    "src/windows/assistant/renderer/features/ai-context/message-store.js": [
+      "createMessageStore"
+    ],
+    "src/windows/assistant/renderer/features/ai-context/message-types.js": [
+      "isTranscriptMessageType",
+      "isScreenshotMessageType",
+      "isSystemMessageType",
+      "isAiResponseMessageType",
+      "canToggleAiForMessageType",
+      "defaultIncludeInAiForMessageType",
+      "contextLineForMessage",
+      "summaryLineForMessage"
+    ],
+    "src/windows/assistant/renderer/features/ai-context/toggle-ui.js": [
+      "updateMessageAiToggleUi"
+    ],
+    "src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js": [
+      "createAudioPipeline"
+    ],
+    "src/windows/assistant/renderer/features/assembly-ai/source-state.js": [
+      "normalizeSource",
+      "sourceLabel",
+      "createTranscriptionSourceState"
+    ],
+    "src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js": [
+      "createTranscriptBufferManager"
+    ],
+    "src/windows/assistant/renderer/features/chat/chat-ui-manager.js": [
+      "createChatUiManager"
+    ],
+    "src/windows/assistant/renderer/features/layout/window-adjustments.js": [
+      "createWindowAdjustmentManager"
+    ],
+    "src/windows/assistant/renderer/features/listeners/event-listeners.js": [
+      "setupEventListeners"
+    ],
+    "src/windows/assistant/renderer/features/listeners/ipc-listeners.js": [
+      "setupIpcListeners"
+    ],
+    "src/windows/assistant/renderer/features/settings/settings-panel-manager.js": [
+      "createSettingsPanelManager"
+    ],
+    "src/windows/assistant/renderer/features/settings/shortcut-manager.js": [
+      "createShortcutManager"
+    ],
+    "src/windows/assistant/renderer/features/transcription/transcription-manager.js": [
+      "createTranscriptionManager"
+    ],
+    "src/windows/assistant/tauri-bridge.js": [],
+    "src/windows/assistant/window.js": [],
+    "src/windows/common/stealth-cursor.js": [],
+    "src/windows/qa-history/preload.js": [],
+    "src/windows/qa-history/renderer.js": [],
+    "src/windows/qa-history/window.js": [],
+    "test/ai-services.test.js": [],
+    "test/chat-format.test.js": [],
+    "test/ocr-service.test.js": [],
+    "test/readiness-and-qa.test.js": [],
+    "test/stealth-pointer.test.js": [],
+    "test/stt-service.test.js": []
+  },
+  "batches": [
+    {
+      "batchIndex": 1,
+      "files": [
+        {
+          "path": ".env.example",
+          "language": "config",
+          "sizeLines": 20,
+          "fileCategory": "config"
+        },
+        {
+          "path": "BUILD_INSTRUCTIONS.md",
+          "language": "markdown",
+          "sizeLines": 252,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "CONTRIBUTING.md",
+          "language": "markdown",
+          "sizeLines": 99,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "README.md",
+          "language": "markdown",
+          "sizeLines": 206,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "SETUP-VOSK.md",
+          "language": "markdown",
+          "sizeLines": 146,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "notes.md",
+          "language": "markdown",
+          "sizeLines": 357,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "package.json",
+          "language": "json",
+          "sizeLines": 97,
+          "fileCategory": "config"
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "language": "yaml",
+          "sizeLines": 4,
+          "fileCategory": "config"
+        }
+      ],
+      "batchImportData": {
+        ".env.example": [],
+        "BUILD_INSTRUCTIONS.md": [],
+        "CONTRIBUTING.md": [],
+        "README.md": [],
+        "SETUP-VOSK.md": [],
+        "notes.md": [],
+        "package.json": [],
+        "pnpm-workspace.yaml": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 2,
+      "files": [
+        {
+          "path": "src/windows/assistant/index.html",
+          "language": "html",
+          "sizeLines": 400,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "src/windows/assistant/renderer.html",
+          "language": "html",
+          "sizeLines": 505,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "src/windows/assistant/styles.css",
+          "language": "css",
+          "sizeLines": 3169,
+          "fileCategory": "markup"
+        }
+      ],
+      "batchImportData": {
+        "src/windows/assistant/index.html": [],
+        "src/windows/assistant/renderer.html": [],
+        "src/windows/assistant/styles.css": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 3,
+      "files": [
+        {
+          "path": ".npmrc",
+          "language": "unknown",
+          "sizeLines": 2,
+          "fileCategory": "code"
+        },
+        {
+          "path": "assets/README.md",
+          "language": "markdown",
+          "sizeLines": 87,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md",
+          "language": "markdown",
+          "sizeLines": 589,
+          "fileCategory": "docs"
+        },
+        {
+          "path": "scripts/fetch-gemini-models.js",
+          "language": "javascript",
+          "sizeLines": 186,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/png-to-ico.js",
+          "language": "javascript",
+          "sizeLines": 40,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/run-build.js",
+          "language": "javascript",
+          "sizeLines": 71,
+          "fileCategory": "code"
+        },
+        {
+          "path": "scripts/run-electron.js",
+          "language": "javascript",
+          "sizeLines": 28,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/bootstrap/environment.js",
+          "language": "javascript",
+          "sizeLines": 169,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/config.js",
+          "language": "javascript",
+          "sizeLines": 504,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/assistant/gemini-runtime.js",
+          "language": "javascript",
+          "sizeLines": 887,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/assistant/ipc.js",
+          "language": "javascript",
+          "sizeLines": 692,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/assistant/screenshot-manager.js",
+          "language": "javascript",
+          "sizeLines": 204,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/mobile-server/mobile.html",
+          "language": "html",
+          "sizeLines": 709,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "src/main-process/features/mobile-server/server.js",
+          "language": "javascript",
+          "sizeLines": 305,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/qa-history/qa-manager.js",
+          "language": "javascript",
+          "sizeLines": 299,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/settings/ipc.js",
+          "language": "javascript",
+          "sizeLines": 263,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/window/window-constants.js",
+          "language": "javascript",
+          "sizeLines": 19,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/features/window/window-controller.js",
+          "language": "javascript",
+          "sizeLines": 832,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/shared/safe-send.js",
+          "language": "javascript",
+          "sizeLines": 30,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/start-application.js",
+          "language": "javascript",
+          "sizeLines": 443,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main-process/startup-logging.js",
+          "language": "javascript",
+          "sizeLines": 41,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/main.js",
+          "language": "javascript",
+          "sizeLines": 10,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/antigravity-service.js",
+          "language": "javascript",
+          "sizeLines": 722,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/cli-agent-service.js",
+          "language": "javascript",
+          "sizeLines": 328,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/gemini-service.js",
+          "language": "javascript",
+          "sizeLines": 459,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        ".npmrc": [],
+        "assets/README.md": [],
+        "docs/plans/2026-04-29-mobile-server-and-transcript-fixes.md": [],
+        "scripts/fetch-gemini-models.js": [],
+        "scripts/png-to-ico.js": [],
+        "scripts/run-build.js": [],
+        "scripts/run-electron.js": [],
+        "src/bootstrap/environment.js": [],
+        "src/config.js": [],
+        "src/main-process/features/assistant/gemini-runtime.js": [],
+        "src/main-process/features/assistant/ipc.js": [],
+        "src/main-process/features/assistant/screenshot-manager.js": [],
+        "src/main-process/features/mobile-server/mobile.html": [],
+        "src/main-process/features/mobile-server/server.js": [],
+        "src/main-process/features/qa-history/qa-manager.js": [],
+        "src/main-process/features/settings/ipc.js": [],
+        "src/main-process/features/window/window-constants.js": [],
+        "src/main-process/features/window/window-controller.js": [],
+        "src/main-process/shared/safe-send.js": [],
+        "src/main-process/start-application.js": [],
+        "src/main-process/startup-logging.js": [],
+        "src/main.js": [],
+        "src/services/ai/antigravity-service.js": [],
+        "src/services/ai/cli-agent-service.js": [],
+        "src/services/ai/gemini-service.js": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 4,
+      "files": [
+        {
+          "path": "src/services/ai/ollama-service.js",
+          "language": "javascript",
+          "sizeLines": 464,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/opencode-installer.js",
+          "language": "javascript",
+          "sizeLines": 408,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/opencode-service.js",
+          "language": "javascript",
+          "sizeLines": 529,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ai/prompts.js",
+          "language": "javascript",
+          "sizeLines": 428,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/assembly-ai/ipc.js",
+          "language": "javascript",
+          "sizeLines": 35,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/assembly-ai/service.js",
+          "language": "javascript",
+          "sizeLines": 630,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/assembly-ai/stt-history.js",
+          "language": "javascript",
+          "sizeLines": 171,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/ocr/service.js",
+          "language": "javascript",
+          "sizeLines": 132,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/state/app-state.js",
+          "language": "javascript",
+          "sizeLines": 206,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/stt/windows-speech-service.js",
+          "language": "javascript",
+          "sizeLines": 119,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/services/stt/windows-speech-worker.ps1",
+          "language": "powershell",
+          "sizeLines": 80,
+          "fileCategory": "script"
+        },
+        {
+          "path": "src/services/system/system-readiness.js",
+          "language": "javascript",
+          "sizeLines": 218,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/pcm-capture-worklet.js",
+          "language": "javascript",
+          "sizeLines": 47,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/preload.js",
+          "language": "javascript",
+          "sizeLines": 21,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/preload/actions.js",
+          "language": "javascript",
+          "sizeLines": 276,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/preload/create-electron-api.js",
+          "language": "javascript",
+          "sizeLines": 20,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/preload/helpers.js",
+          "language": "javascript",
+          "sizeLines": 36,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/preload/listeners.js",
+          "language": "javascript",
+          "sizeLines": 154,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer-globals.d.ts",
+          "language": "typescript",
+          "sizeLines": 7,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer.js",
+          "language": "javascript",
+          "sizeLines": 1950,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/ai-context/context-bundle.js",
+          "language": "javascript",
+          "sizeLines": 78,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/ai-context/message-store.js",
+          "language": "javascript",
+          "sizeLines": 81,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/ai-context/message-types.js",
+          "language": "javascript",
+          "sizeLines": 52,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/ai-context/toggle-ui.js",
+          "language": "javascript",
+          "sizeLines": 21,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js",
+          "language": "javascript",
+          "sizeLines": 283,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/services/ai/ollama-service.js": [],
+        "src/services/ai/opencode-installer.js": [],
+        "src/services/ai/opencode-service.js": [],
+        "src/services/ai/prompts.js": [],
+        "src/services/assembly-ai/ipc.js": [],
+        "src/services/assembly-ai/service.js": [],
+        "src/services/assembly-ai/stt-history.js": [],
+        "src/services/ocr/service.js": [],
+        "src/services/state/app-state.js": [],
+        "src/services/stt/windows-speech-service.js": [],
+        "src/services/stt/windows-speech-worker.ps1": [],
+        "src/services/system/system-readiness.js": [],
+        "src/windows/assistant/pcm-capture-worklet.js": [],
+        "src/windows/assistant/preload.js": [],
+        "src/windows/assistant/preload/actions.js": [],
+        "src/windows/assistant/preload/create-electron-api.js": [],
+        "src/windows/assistant/preload/helpers.js": [],
+        "src/windows/assistant/preload/listeners.js": [],
+        "src/windows/assistant/renderer-globals.d.ts": [],
+        "src/windows/assistant/renderer.js": [],
+        "src/windows/assistant/renderer/features/ai-context/context-bundle.js": [],
+        "src/windows/assistant/renderer/features/ai-context/message-store.js": [],
+        "src/windows/assistant/renderer/features/ai-context/message-types.js": [],
+        "src/windows/assistant/renderer/features/ai-context/toggle-ui.js": [],
+        "src/windows/assistant/renderer/features/assembly-ai/audio-pipeline.js": []
+      },
+      "neighborMap": {}
+    },
+    {
+      "batchIndex": 5,
+      "files": [
+        {
+          "path": "src/windows/assistant/renderer/features/assembly-ai/source-state.js",
+          "language": "javascript",
+          "sizeLines": 81,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js",
+          "language": "javascript",
+          "sizeLines": 140,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/chat/chat-ui-manager.js",
+          "language": "javascript",
+          "sizeLines": 331,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/layout/window-adjustments.js",
+          "language": "javascript",
+          "sizeLines": 280,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/listeners/event-listeners.js",
+          "language": "javascript",
+          "sizeLines": 279,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/listeners/ipc-listeners.js",
+          "language": "javascript",
+          "sizeLines": 157,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/settings/settings-panel-manager.js",
+          "language": "javascript",
+          "sizeLines": 630,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/settings/shortcut-manager.js",
+          "language": "javascript",
+          "sizeLines": 285,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/renderer/features/transcription/transcription-manager.js",
+          "language": "javascript",
+          "sizeLines": 648,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/tauri-bridge.js",
+          "language": "javascript",
+          "sizeLines": 243,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/assistant/window.js",
+          "language": "javascript",
+          "sizeLines": 191,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/common/stealth-cursor.js",
+          "language": "javascript",
+          "sizeLines": 229,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/qa-history/preload.js",
+          "language": "javascript",
+          "sizeLines": 46,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/qa-history/renderer.html",
+          "language": "html",
+          "sizeLines": 118,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "src/windows/qa-history/renderer.js",
+          "language": "javascript",
+          "sizeLines": 1197,
+          "fileCategory": "code"
+        },
+        {
+          "path": "src/windows/qa-history/styles.css",
+          "language": "css",
+          "sizeLines": 1231,
+          "fileCategory": "markup"
+        },
+        {
+          "path": "src/windows/qa-history/window.js",
+          "language": "javascript",
+          "sizeLines": 123,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/ai-services.test.js",
+          "language": "javascript",
+          "sizeLines": 288,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/chat-format.test.js",
+          "language": "javascript",
+          "sizeLines": 115,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/ocr-service.test.js",
+          "language": "javascript",
+          "sizeLines": 63,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/readiness-and-qa.test.js",
+          "language": "javascript",
+          "sizeLines": 274,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/stealth-pointer.test.js",
+          "language": "javascript",
+          "sizeLines": 159,
+          "fileCategory": "code"
+        },
+        {
+          "path": "test/stt-service.test.js",
+          "language": "javascript",
+          "sizeLines": 35,
+          "fileCategory": "code"
+        }
+      ],
+      "batchImportData": {
+        "src/windows/assistant/renderer/features/assembly-ai/source-state.js": [],
+        "src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js": [],
+        "src/windows/assistant/renderer/features/chat/chat-ui-manager.js": [],
+        "src/windows/assistant/renderer/features/layout/window-adjustments.js": [],
+        "src/windows/assistant/renderer/features/listeners/event-listeners.js": [],
+        "src/windows/assistant/renderer/features/listeners/ipc-listeners.js": [],
+        "src/windows/assistant/renderer/features/settings/settings-panel-manager.js": [],
+        "src/windows/assistant/renderer/features/settings/shortcut-manager.js": [],
+        "src/windows/assistant/renderer/features/transcription/transcription-manager.js": [],
+        "src/windows/assistant/tauri-bridge.js": [],
+        "src/windows/assistant/window.js": [],
+        "src/windows/common/stealth-cursor.js": [],
+        "src/windows/qa-history/preload.js": [],
+        "src/windows/qa-history/renderer.html": [],
+        "src/windows/qa-history/renderer.js": [],
+        "src/windows/qa-history/styles.css": [],
+        "src/windows/qa-history/window.js": [],
+        "test/ai-services.test.js": [],
+        "test/chat-format.test.js": [],
+        "test/ocr-service.test.js": [],
+        "test/readiness-and-qa.test.js": [],
+        "test/stealth-pointer.test.js": [],
+        "test/stt-service.test.js": []
+      },
+      "neighborMap": {}
+    }
+  ]
+}

@@ -42,6 +42,7 @@ Quick-reference map of entrypoints, modules, exported functions/classes, scripts
   - `openai-compatible-service.js` — `OpenAiCompatibleService`, `buildChatCompletionsUrl`, `DEFAULT_OPENAI_COMPAT_BASE_URL`, `DEFAULT_OPENAI_COMPAT_MODEL`.
   - `ollama-service.js` — `OllamaService`.
   - `cli-agent-service.js` — `CliAgentService`, `isCliAgentInstalled`, `CLI_AGENTS`.
+  - `cli-latency-logger.js` — `createTurnTimer`, `attachTurnControls`, `getLatencyMetrics`, `resetLatencyMetrics`, `DEFAULT_CLI_TIMEOUT_MS`.
 - **STT / Audio**
   - `src/services/assembly-ai/service.js` — `createAssemblyAiService()`.
   - `src/services/assembly-ai/ipc.js` — `registerAssemblyAiIpc()`.

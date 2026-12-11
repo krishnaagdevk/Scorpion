@@ -10,6 +10,7 @@ const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { buildChildEnv } = require('./safe-spawn');
 
 const ISOLATED_AGY_WORKSPACE = path.join(os.tmpdir(), 'app-agy-workspace');
 if (!fs.existsSync(ISOLATED_AGY_WORKSPACE)) {
@@ -32,6 +33,12 @@ const {
   buildScreenshotAnalysisPrompt,
   buildSuggestResponsePrompt
 } = require('./prompts');
+const {
+  DEFAULT_CLI_TIMEOUT_MS,
+  DEFAULT_DAEMON_INIT_TIMEOUT_MS,
+  attachTurnControls,
+  createTurnTimer
+} = require('./cli-latency-logger');
 
 function resolveAgyCommand() {
   if (process.platform === 'win32') {
@@ -41,6 +48,13 @@ function resolveAgyCommand() {
       if (fs.existsSync(defaultAgyPath)) {
         return defaultAgyPath;
       }
+    }
+  }
+  // Official macOS/Linux installer puts agy in ~/.local/bin, which a running app may not have on PATH yet.
+  if (process.platform !== 'win32') {
+    const localBin = path.join(os.homedir(), '.local', 'bin', 'agy');
+    if (fs.existsSync(localBin)) {
+      return localBin;
     }
   }
   return 'agy';
@@ -65,6 +79,9 @@ class AntigravityService {
     this.apiKey = '';
     this.baseUrl = '';
     this.agyCmd = resolveAgyCommand();
+    this.timeoutMs = options.timeoutMs;
+    this.daemonInitTimeoutMs = options.daemonInitTimeoutMs || DEFAULT_DAEMON_INIT_TIMEOUT_MS;
+    this.activeControllers = new Set();
 
     // Persistent Warm Daemon State for Instant Responses
     this.daemonProcess = null;
@@ -112,6 +129,18 @@ class AntigravityService {
     return msg.includes('ENOENT') || msg.includes('spawn') || msg.includes('ECONNRESET');
   }
 
+  cancelActiveRequest() {
+    for (const controller of [...this.activeControllers]) {
+      try {
+        controller.abort();
+      } catch (_) {}
+    }
+    this.activeControllers.clear();
+    if (this.activeTurn) {
+      this._killDaemon();
+    }
+  }
+
   _killDaemon() {
     if (this.daemonProcess && !this.daemonProcess.killed) {
       try {
@@ -139,6 +168,9 @@ class AntigravityService {
     }
 
     this.daemonInitPromise = new Promise((resolve, reject) => {
+      const daemonTimer = createTurnTimer({ provider: 'antigravity', mode: 'daemon-init', model: this.modelName });
+      let initSettled = false;
+      let initControls = { cleanup: () => {} };
       try {
         const args = [];
         if (this.modelName && this.modelName !== 'antigravity') {
@@ -158,14 +190,36 @@ class AntigravityService {
           stdio: ['pipe', 'pipe', 'pipe'],
           cwd: ISOLATED_AGY_WORKSPACE,
           shell: false,
-          windowsHide: true
+          windowsHide: true,
+          env: buildChildEnv()
         });
+        daemonTimer.markSpawned();
 
         this.daemonProcess = child;
         this.daemonReady = false;
         let stdoutBuffer = '';
 
+        const failInit = (err) => {
+          if (initSettled) return;
+          initSettled = true;
+          initControls.cleanup();
+          daemonTimer.finish({ success: false, error: err });
+          this.daemonReady = false;
+          this.daemonProcess = null;
+          this.daemonInitPromise = null;
+          try { child.kill(); } catch (_) {}
+          reject(err);
+        };
+
+        initControls = attachTurnControls({
+          timeoutMs: this.daemonInitTimeoutMs,
+          fallbackTimeoutMs: DEFAULT_DAEMON_INIT_TIMEOUT_MS,
+          onTimeout: (err) => failInit(err),
+          onAbort: (err) => failInit(err)
+        });
+
         child.stdout.on('data', (chunk) => {
+          daemonTimer.markFirstByte();
           stdoutBuffer += chunk.toString();
           const lines = stdoutBuffer.split('\n');
           stdoutBuffer = lines.pop(); // keep partial trailing line
@@ -177,26 +231,14 @@ class AntigravityService {
               const data = JSON.parse(trimmed);
               this._handleDaemonMessage(data);
               if (data.event === 'init') {
+                initSettled = true;
+                initControls.cleanup();
+                daemonTimer.markFirstToken();
+                daemonTimer.finish({ success: true });
                 this.daemonInitPromise = null;
-                const isTestRun = process.env.NODE_ENV === 'test' || process.execArgv.includes('--test') || process.argv.some((arg) => arg.endsWith('.test.js'));
-                if (!isTestRun && !this.isWarm && !this.activeTurn && !this.warmupInFlight) {
-                  // Pay cold-cache prompt compilation cost silently in background;
-                  // keep daemonReady=false until warmup completes so early requests run via _runStreaming without collision.
-                  this.warmupInFlight = true;
-                  this.daemonReady = false;
-                  try {
-                    child.stdin.write(JSON.stringify({
-                      event: 'user',
-                      message: { content: 'ok' }
-                    }) + '\n');
-                  } catch (e) {
-                    this.warmupInFlight = false;
-                    this.daemonReady = true;
-                  }
-                } else {
-                  this.daemonReady = true;
-                  this.isWarm = true;
-                }
+                this.warmupInFlight = false;
+                this.daemonReady = true;
+                this.isWarm = true;
                 resolve(child);
               }
             } catch (err) {
@@ -213,27 +255,24 @@ class AntigravityService {
         });
 
         child.on('error', (err) => {
-          this.daemonReady = false;
-          this.daemonProcess = null;
-          this.daemonInitPromise = null;
           if (this.activeTurn) {
             this.activeTurn.reject(err);
             this.activeTurn = null;
           }
-          reject(err);
+          failInit(err);
         });
 
         child.on('close', (code) => {
-          this.daemonReady = false;
-          this.daemonProcess = null;
-          this.daemonInitPromise = null;
+          const err = new Error(`Antigravity daemon exited with code ${code}`);
           if (this.activeTurn) {
-            const err = new Error(`Antigravity daemon exited with code ${code}`);
             this.activeTurn.reject(err);
             this.activeTurn = null;
           }
+          failInit(err);
         });
       } catch (err) {
+        initControls.cleanup();
+        daemonTimer.finish({ success: false, error: err });
         this.daemonInitPromise = null;
         reject(err);
       }
@@ -264,6 +303,7 @@ class AntigravityService {
       const step = data.step_update;
       const delta = step?.text_delta;
       if (delta) {
+        this.activeTurn.timer?.markFirstToken();
         this.activeTurn.fullText += delta;
         this.activeTurn.chunkIndex += 1;
         if (!this.activeTurn.firstChunkSent) {
@@ -279,8 +319,11 @@ class AntigravityService {
     } else if (data.event === 'result') {
       const response = data.result?.response || this.activeTurn.fullText || '';
       if (data.result?.status === 'ERROR' && !response) {
-        this.activeTurn.reject(new Error(data.result?.error || 'Antigravity execution failed'));
+        const err = new Error(data.result?.error || 'Antigravity execution failed');
+        this.activeTurn.timer?.finish({ success: false, error: err });
+        this.activeTurn.reject(err);
       } else {
+        this.activeTurn.timer?.finish({ success: true });
         this.activeTurn.resolve(response.trim());
       }
       this.activeTurn = null;
@@ -293,14 +336,64 @@ class AntigravityService {
       throw new Error('Antigravity daemon busy warming up');
     }
     return new Promise((resolve, reject) => {
+      const timer = createTurnTimer({ provider: 'antigravity', mode: 'daemon-turn', model: this.modelName });
+      timer.markSpawned();
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
+
+      let settled = false;
+      let controls = { cleanup: () => {} };
+
+      const finishResolve = (val) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        resolve(val);
+      };
+
+      const finishReject = (err) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        timer.finish({ success: false, error: err });
+        reject(err);
+      };
+
+      const signal = request?.signal
+        ? AbortSignal.any([controller.signal, request.signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: request?.timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal,
+        onTimeout: (err) => {
+          this.activeTurn = null;
+          this._killDaemon();
+          finishReject(err);
+        },
+        onAbort: (err) => {
+          this.activeTurn = null;
+          this._killDaemon();
+          finishReject(err);
+        }
+      });
+
+      if (controls.abortedImmediately) {
+        return;
+      }
+
       this.activeTurn = {
         prompt,
         fullText: '',
         chunkIndex: 0,
         firstChunkSent: false,
         onChunk: request?.onChunk || null,
-        resolve,
-        reject
+        timer,
+        resolve: finishResolve,
+        reject: finishReject
       };
 
       const payload = JSON.stringify({
@@ -308,7 +401,12 @@ class AntigravityService {
         message: { content: prompt }
       }) + '\n';
 
-      this.daemonProcess.stdin.write(payload);
+      try {
+        this.daemonProcess.stdin.write(payload);
+      } catch (err) {
+        this.activeTurn = null;
+        finishReject(err);
+      }
     });
   }
 
@@ -385,28 +483,73 @@ class AntigravityService {
     return args;
   }
 
-  async _run(prompt) {
+  async _run(prompt, options = {}) {
     return new Promise((resolve, reject) => {
+      const timer = createTurnTimer({ provider: 'antigravity', mode: 'oneshot', model: this.modelName });
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
       let stdout = '';
       let stderr = '';
+      let settled = false;
+      let controls = { cleanup: () => {} };
 
       const args = this._buildAgyArgs(prompt);
       const child = spawn(this.agyCmd, args, {
         stdio: ['ignore', 'pipe', 'pipe'],
         cwd: ISOLATED_AGY_WORKSPACE,
         shell: false,
-        windowsHide: true
+        windowsHide: true,
+          env: buildChildEnv()
       });
+      timer.markSpawned();
+
+      const finish = (err, value) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        if (err) {
+          timer.finish({ success: false, error: err });
+          reject(err);
+        } else {
+          timer.finish({ success: true });
+          resolve(value);
+        }
+      };
+
+      const signal = options?.signal
+        ? AbortSignal.any([controller.signal, options.signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: options?.timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal,
+        onTimeout: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        },
+        onAbort: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        }
+      });
+
+      if (controls.abortedImmediately) {
+        try { child.kill(); } catch (_) {}
+        return;
+      }
 
       child.on('error', (err) => {
         if (err.code === 'ENOENT') {
-          reject(new Error('Antigravity CLI (agy) not found. Ensure agy is installed and in PATH.'));
+          finish(new Error('Antigravity CLI (agy) not found. Ensure agy is installed and in PATH.'));
         } else {
-          reject(err);
+          finish(err);
         }
       });
 
       child.stdout.on('data', (chunk) => {
+        timer.markFirstByte();
         const text = chunk.toString();
         for (const line of text.split('\n')) {
           const trimmed = line.trim();
@@ -415,11 +558,16 @@ class AntigravityService {
             const data = JSON.parse(trimmed);
             if (data.event === 'result') {
               stdout = data.result?.response || stdout;
+              if (stdout) timer.markFirstToken();
             } else if (data.event === 'step_update' && data.step_update?.text_delta) {
+              timer.markFirstToken();
               stdout += data.step_update.text_delta;
             }
           } catch (e) {
-            if (!trimmed.startsWith('{')) stdout += trimmed;
+            if (!trimmed.startsWith('{')) {
+              timer.markFirstToken();
+              stdout += trimmed;
+            }
           }
         }
       });
@@ -427,38 +575,83 @@ class AntigravityService {
 
       child.on('close', (code) => {
         if (code !== 0 && !stdout.trim()) {
-          reject(new Error(`Antigravity CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
+          finish(new Error(`Antigravity CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
           return;
         }
-        resolve(stdout.trim());
+        finish(null, stdout.trim());
       });
     });
   }
 
   async _runStreaming(prompt, request) {
     return new Promise((resolve, reject) => {
+      const timer = createTurnTimer({ provider: 'antigravity', mode: 'oneshot-stream', model: this.modelName });
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
       let fullText = '';
       let chunkIndex = 0;
       let stderr = '';
       let stdoutBuffer = '';
+      let settled = false;
+      let controls = { cleanup: () => {} };
 
       const args = this._buildAgyArgs(prompt);
       const child = spawn(this.agyCmd, args, {
         stdio: ['ignore', 'pipe', 'pipe'],
         cwd: ISOLATED_AGY_WORKSPACE,
         shell: false,
-        windowsHide: true
+        windowsHide: true,
+          env: buildChildEnv()
       });
+      timer.markSpawned();
+
+      const finish = (err, value) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        if (err) {
+          timer.finish({ success: false, error: err });
+          reject(err);
+        } else {
+          timer.finish({ success: true });
+          resolve(value);
+        }
+      };
+
+      const signal = request?.signal
+        ? AbortSignal.any([controller.signal, request.signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: request?.timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal,
+        onTimeout: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        },
+        onAbort: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        }
+      });
+
+      if (controls.abortedImmediately) {
+        try { child.kill(); } catch (_) {}
+        return;
+      }
 
       child.on('error', (err) => {
         if (err.code === 'ENOENT') {
-          reject(new Error('Antigravity CLI (agy) not found. Ensure agy is installed and in PATH.'));
+          finish(new Error('Antigravity CLI (agy) not found. Ensure agy is installed and in PATH.'));
         } else {
-          reject(err);
+          finish(err);
         }
       });
 
       child.stdout.on('data', (chunk) => {
+        timer.markFirstByte();
         stdoutBuffer += chunk.toString();
         const lines = stdoutBuffer.split('\n');
         stdoutBuffer = lines.pop();
@@ -471,6 +664,7 @@ class AntigravityService {
             if (data.event === 'step_update') {
               const delta = data.step_update?.text_delta;
               if (delta) {
+                timer.markFirstToken();
                 fullText += delta;
                 chunkIndex += 1;
                 if (!request._firstChunkSent) request._firstChunkSent = true;
@@ -480,10 +674,12 @@ class AntigravityService {
               }
             } else if (data.event === 'result') {
               const res = data.result?.response || fullText;
+              if (res) timer.markFirstToken();
               fullText = res;
             }
           } catch (e) {
             if (!line.startsWith('{')) {
+              timer.markFirstToken();
               fullText += line;
               chunkIndex += 1;
               if (typeof request.onChunk === 'function') {
@@ -498,10 +694,10 @@ class AntigravityService {
 
       child.on('close', (code) => {
         if (code !== 0 && !fullText) {
-          reject(new Error(`Antigravity CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
+          finish(new Error(`Antigravity CLI exited with code ${code}: ${stderr.slice(0, 300)}`));
           return;
         }
-        resolve(fullText.trim());
+        finish(null, fullText.trim());
       });
     });
   }
@@ -523,21 +719,35 @@ class AntigravityService {
   }
 
   async generateText(prompt, options = {}) {
+    if (options?.signal?.aborted) {
+      throw new Error('AI request cancelled');
+    }
+
+    // If daemon is mid-boot, await its init promise so we reuse it instead of spawning a second cold CLI
+    if (!this.daemonReady && this.daemonInitPromise) {
+      try {
+        await this.daemonInitPromise;
+      } catch (_) {}
+    }
+
     // If the warm daemon is ready and idle, execute immediately on the zero-cold-boot daemon
     if (this.daemonReady && !this.activeTurn) {
       try {
         return await this._runDaemonTurn(prompt, options);
       } catch (err) {
+        if (err?.message === 'AI request cancelled' || options?.signal?.aborted) {
+          throw err;
+        }
         console.warn('[Antigravity] Daemon turn failed, falling back:', err.message);
       }
     }
 
-    // If daemon is busy with another turn (e.g. background copilot) or not ready,
-    // execute immediately in parallel without blocking in a sequential queue!
+    // If daemon is busy with another turn (e.g. background copilot) or unavailable,
+    // execute one-shot CLI fallback
     if (typeof options.onChunk === 'function') {
       return await this._runStreaming(prompt, options);
     }
-    return await this._run(prompt);
+    return await this._run(prompt, options);
   }
 
   async generateMultimodal(parts, options = {}) {

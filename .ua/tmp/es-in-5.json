@@ -1,0 +1,143 @@
+{
+  "projectRoot": "c:\\Users\\hp\\Desktop\\Scorpion",
+  "batchFiles": [
+    {
+      "path": "src/windows/assistant/renderer/features/assembly-ai/source-state.js",
+      "language": "javascript",
+      "sizeLines": 81,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/assembly-ai/transcript-buffer.js",
+      "language": "javascript",
+      "sizeLines": 140,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/chat/chat-ui-manager.js",
+      "language": "javascript",
+      "sizeLines": 331,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/layout/window-adjustments.js",
+      "language": "javascript",
+      "sizeLines": 280,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/listeners/event-listeners.js",
+      "language": "javascript",
+      "sizeLines": 279,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/listeners/ipc-listeners.js",
+      "language": "javascript",
+      "sizeLines": 157,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/settings/settings-panel-manager.js",
+      "language": "javascript",
+      "sizeLines": 630,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/settings/shortcut-manager.js",
+      "language": "javascript",
+      "sizeLines": 285,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/renderer/features/transcription/transcription-manager.js",
+      "language": "javascript",
+      "sizeLines": 648,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/tauri-bridge.js",
+      "language": "javascript",
+      "sizeLines": 243,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/assistant/window.js",
+      "language": "javascript",
+      "sizeLines": 191,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/common/stealth-cursor.js",
+      "language": "javascript",
+      "sizeLines": 229,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/qa-history/preload.js",
+      "language": "javascript",
+      "sizeLines": 46,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/qa-history/renderer.html",
+      "language": "html",
+      "sizeLines": 118,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "src/windows/qa-history/renderer.js",
+      "language": "javascript",
+      "sizeLines": 1197,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/windows/qa-history/styles.css",
+      "language": "css",
+      "sizeLines": 1231,
+      "fileCategory": "markup"
+    },
+    {
+      "path": "src/windows/qa-history/window.js",
+      "language": "javascript",
+      "sizeLines": 123,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/ai-services.test.js",
+      "language": "javascript",
+      "sizeLines": 288,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/chat-format.test.js",
+      "language": "javascript",
+      "sizeLines": 115,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/ocr-service.test.js",
+      "language": "javascript",
+      "sizeLines": 63,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/readiness-and-qa.test.js",
+      "language": "javascript",
+      "sizeLines": 274,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/stealth-pointer.test.js",
+      "language": "javascript",
+      "sizeLines": 159,
+      "fileCategory": "code"
+    },
+    {
+      "path": "test/stt-service.test.js",
+      "language": "javascript",
+      "sizeLines": 35,
+      "fileCategory": "code"
+    }
+  ]
+}

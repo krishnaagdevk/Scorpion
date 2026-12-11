@@ -37,6 +37,9 @@ function getEnvPath(app) {
     : path.join(__dirname, '..', '..', '.env');
 }
 
+// Only a heap-size flag is accepted: NODE_OPTIONS (e.g. --require) is inherited by child processes.
+const SAFE_NODE_OPTIONS = /^--max-old-space-size=\d{3,5}$/;
+
 function parseBoolean(value, defaultValue) {
   if (value == null || value === '') {
     return defaultValue;
@@ -86,7 +89,10 @@ function normalizeApplicationEnvironment(source = {}) {
       parsePositiveInteger(OPTIONAL_ENV_DEFAULTS.SCREENSHOT_DELAY, 300)
     ),
     nodeEnv: String(source.NODE_ENV || source.nodeEnv || OPTIONAL_ENV_DEFAULTS.NODE_ENV).trim() || OPTIONAL_ENV_DEFAULTS.NODE_ENV,
-    nodeOptions: String(source.NODE_OPTIONS || source.nodeOptions || OPTIONAL_ENV_DEFAULTS.NODE_OPTIONS).trim() || OPTIONAL_ENV_DEFAULTS.NODE_OPTIONS
+    nodeOptions: (() => {
+      const requested = String(source.NODE_OPTIONS || source.nodeOptions || '').trim();
+      return SAFE_NODE_OPTIONS.test(requested) ? requested : OPTIONAL_ENV_DEFAULTS.NODE_OPTIONS;
+    })()
   };
 }
 

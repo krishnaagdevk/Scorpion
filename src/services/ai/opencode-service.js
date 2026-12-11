@@ -10,6 +10,7 @@ const { spawn, execFile } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
+const { planSpawn, buildChildEnv } = require('./safe-spawn');
 
 const {
   resolveProgrammingLanguage,
@@ -32,6 +33,11 @@ const {
   isCmdWrapper,
   isOpenCodeInstalled
 } = require('./opencode-installer');
+const {
+  DEFAULT_CLI_TIMEOUT_MS,
+  attachTurnControls,
+  createTurnTimer
+} = require('./cli-latency-logger');
 
 const ISOLATED_OPENCODE_WORKSPACE = path.join(os.tmpdir(), 'app-opencode-workspace');
 const ISOLATED_OPENCODE_CONFIG = path.join(os.tmpdir(), 'app-opencode-config');
@@ -175,31 +181,53 @@ function runOpenCodeModelsCommand(args, useIsolatedConfig = false) {
   });
 }
 
-async function fetchOpenCodeModels() {
-  // Try verbose first for v1.x cost metadata, then plain `models` for v2.x (bun @opencode/cli)
+let cachedOpenCodeModelsResult = null;
+let cachedOpenCodeModelsAt = 0;
+let pendingOpenCodeModelsPromise = null;
+const OPENCODE_MODELS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function fetchOpenCodeModels({ force = false } = {}) {
+  const now = Date.now();
+  if (!force && cachedOpenCodeModelsResult && now - cachedOpenCodeModelsAt < OPENCODE_MODELS_CACHE_TTL_MS) {
+    return cachedOpenCodeModelsResult;
+  }
+  if (pendingOpenCodeModelsPromise) {
+    return pendingOpenCodeModelsPromise;
+  }
+
+  // Try plain `models` first for v2.x (avoids failing `--verbose` roundtrip), then v1.x/isolated fallbacks
   const attempts = [
-    { args: ['models', '--verbose', '--pure'], isolated: false },
     { args: ['models'], isolated: false },
-    { args: ['models', '--verbose', '--pure'], isolated: true },
+    { args: ['models', '--verbose', '--pure'], isolated: false },
     { args: ['models'], isolated: true },
+    { args: ['models', '--verbose', '--pure'], isolated: true },
     { args: ['models', 'opencode', '--verbose', '--pure'], isolated: true },
     { args: ['models', '--pure'], isolated: true }
   ];
 
-  for (const attempt of attempts) {
-    const res = await runOpenCodeModelsCommand(attempt.args, attempt.isolated);
-    if (res.ok) {
-      const parsed = parseOpenCodeModelsOutput(res.output);
-      if (parsed.length > 0) {
-        setDiscoveredOpenCodeModels(parsed);
-        const sortedEntries = getOpenCodeModelEntries();
-        const freeModels = sortedEntries.filter((m) => m.isFree);
-        return { models: sortedEntries, freeModels };
+  pendingOpenCodeModelsPromise = (async () => {
+    for (const attempt of attempts) {
+      const res = await runOpenCodeModelsCommand(attempt.args, attempt.isolated);
+      if (res.ok) {
+        const parsed = parseOpenCodeModelsOutput(res.output);
+        if (parsed.length > 0) {
+          setDiscoveredOpenCodeModels(parsed);
+          const sortedEntries = getOpenCodeModelEntries();
+          const freeModels = sortedEntries.filter((m) => m.isFree);
+          cachedOpenCodeModelsResult = { models: sortedEntries, freeModels };
+          cachedOpenCodeModelsAt = Date.now();
+          return cachedOpenCodeModelsResult;
+        }
       }
     }
-  }
+    return { models: [], freeModels: [] };
+  })();
 
-  return { models: [], freeModels: [] };
+  try {
+    return await pendingOpenCodeModelsPromise;
+  } finally {
+    pendingOpenCodeModelsPromise = null;
+  }
 }
 
 function extractTextFromOpenCodeJsonEvent(data) {
@@ -240,6 +268,9 @@ class OpenCodeService {
     this.apiKey = '';
     this.baseUrl = '';
     this.opencodeCmd = resolveOpenCodeCommand();
+    this.timeoutMs = options.timeoutMs;
+    this.activeControllers = new Set();
+    this._inFlightTail = Promise.resolve();
 
     console.log(`OpenCodeService initialized using binary: ${this.opencodeCmd} (model: ${this.modelName || 'default'})`);
   }
@@ -269,8 +300,11 @@ class OpenCodeService {
 
   _buildRunArgs(prompt) {
     const args = ['run', '--format', 'json', '--auto'];
-    if (this.modelName && this.modelName !== 'opencode') {
-      args.push('-m', this.modelName);
+    const effectiveModel = (this.modelName && this.modelName !== 'opencode')
+      ? this.modelName
+      : getDefaultOpenCodeModel();
+    if (effectiveModel && effectiveModel !== 'opencode') {
+      args.push('-m', effectiveModel);
     }
 
     const safePrompt = typeof prompt === 'string' && prompt.length > 20000
@@ -281,32 +315,96 @@ class OpenCodeService {
     return args;
   }
 
-  _spawnRun(prompt, { onChunk = null, useIsolatedConfig = false } = {}) {
+  cancelActiveRequest() {
+    for (const controller of [...this.activeControllers]) {
+      try {
+        controller.abort();
+      } catch (_) {}
+    }
+    this.activeControllers.clear();
+  }
+
+  _enqueueExecution(task) {
+    const run = this._inFlightTail.then(() => task(), () => task());
+    this._inFlightTail = run.catch(() => {});
+    return run;
+  }
+
+  _spawnRun(prompt, { onChunk = null, useIsolatedConfig = false, timeoutMs, signal } = {}) {
     return new Promise((resolve, reject) => {
+      const timer = createTurnTimer({ provider: 'opencode', mode: 'oneshot', model: this.modelName });
+      const controller = new AbortController();
+      this.activeControllers.add(controller);
       this.opencodeCmd = resolveOpenCodeCommand();
       const args = this._buildRunArgs(prompt);
       const env = useIsolatedConfig
-        ? { ...process.env, XDG_CONFIG_HOME: ISOLATED_OPENCODE_CONFIG }
-        : process.env;
+        ? buildChildEnv({ XDG_CONFIG_HOME: ISOLATED_OPENCODE_CONFIG })
+        : buildChildEnv();
 
       let fullText = '';
       let chunkIndex = 0;
       let stderr = '';
       let stdoutBuffer = '';
+      let settled = false;
+      let controls = { cleanup: () => {} };
 
-      const child = spawn(this.opencodeCmd, args, {
-        stdio: ['ignore', 'pipe', 'pipe'],
+      // Prompt is the last arg; planSpawn moves it to stdin when a shell is required.
+      const plan = planSpawn(this.opencodeCmd, args.slice(0, -1), args[args.length - 1]);
+      const child = spawn(plan.command, plan.args, {
+        stdio: [plan.stdin ? 'pipe' : 'ignore', 'pipe', 'pipe'],
         cwd: ISOLATED_OPENCODE_WORKSPACE,
-        shell: isCmdWrapper(this.opencodeCmd),
+        shell: plan.shell,
         windowsHide: true,
         env
       });
+      if (plan.stdin) {
+        child.stdin.on('error', () => {});
+        child.stdin.end(plan.stdin);
+      }
+      timer.markSpawned();
+
+      const finish = (err, value) => {
+        if (settled) return;
+        settled = true;
+        controls.cleanup();
+        this.activeControllers.delete(controller);
+        if (err) {
+          timer.finish({ success: false, error: err });
+          reject(err);
+        } else {
+          timer.finish({ success: true });
+          resolve(value);
+        }
+      };
+
+      const combinedSignal = signal
+        ? AbortSignal.any([controller.signal, signal])
+        : controller.signal;
+
+      controls = attachTurnControls({
+        timeoutMs: timeoutMs ?? this.timeoutMs,
+        fallbackTimeoutMs: DEFAULT_CLI_TIMEOUT_MS,
+        signal: combinedSignal,
+        onTimeout: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        },
+        onAbort: (err) => {
+          try { child.kill(); } catch (_) {}
+          finish(err);
+        }
+      });
+
+      if (controls.abortedImmediately) {
+        try { child.kill(); } catch (_) {}
+        return;
+      }
 
       child.on('error', (err) => {
         if (err.code === 'ENOENT') {
-          reject(new Error('OpenCode CLI (opencode) not found. Ensure opencode is installed and in PATH.'));
+          finish(new Error('OpenCode CLI (opencode) not found. Ensure opencode is installed and in PATH.'));
         } else {
-          reject(err);
+          finish(err);
         }
       });
 
@@ -323,6 +421,7 @@ class OpenCodeService {
               delta = textPiece.slice(fullText.length);
             }
             if (delta) {
+              timer.markFirstToken();
               fullText += delta;
               chunkIndex += 1;
               if (typeof onChunk === 'function') {
@@ -332,6 +431,7 @@ class OpenCodeService {
           }
         } catch (e) {
           if (!trimmed.startsWith('{')) {
+            timer.markFirstToken();
             fullText += (fullText ? '\n' : '') + trimmed;
             chunkIndex += 1;
             if (typeof onChunk === 'function') {
@@ -342,6 +442,7 @@ class OpenCodeService {
       };
 
       child.stdout.on('data', (chunk) => {
+        timer.markFirstByte();
         stdoutBuffer += chunk.toString();
         const lines = stdoutBuffer.split(/\r?\n/);
         stdoutBuffer = lines.pop();
@@ -361,25 +462,43 @@ class OpenCodeService {
         if (code !== 0 && !fullText.trim()) {
           const err = new Error(`OpenCode CLI exited with code ${code}: ${stderr.slice(0, 300)}`);
           err.stderr = stderr;
-          reject(err);
+          finish(err);
           return;
         }
-        resolve(fullText.trim());
+        finish(null, fullText.trim());
       });
     });
   }
 
   async generateText(prompt, options = {}) {
-    const onChunk = typeof options.onChunk === 'function' ? options.onChunk : null;
-    try {
-      return await this._spawnRun(prompt, { onChunk, useIsolatedConfig: false });
-    } catch (error) {
-      const msg = String(error?.message || '') + ' ' + String(error?.stderr || '');
-      if (msg.includes('Configuration is invalid') || msg.includes('opencode.json')) {
-        return await this._spawnRun(prompt, { onChunk, useIsolatedConfig: true });
-      }
-      throw error;
+    if (options?.signal?.aborted) {
+      throw new Error('AI request cancelled');
     }
+    const onChunk = typeof options.onChunk === 'function' ? options.onChunk : null;
+    return this._enqueueExecution(async () => {
+      if (options?.signal?.aborted) {
+        throw new Error('AI request cancelled');
+      }
+      try {
+        return await this._spawnRun(prompt, {
+          onChunk,
+          useIsolatedConfig: false,
+          timeoutMs: options.timeoutMs,
+          signal: options.signal
+        });
+      } catch (error) {
+        const msg = String(error?.message || '') + ' ' + String(error?.stderr || '');
+        if (msg.includes('Configuration is invalid') || msg.includes('opencode.json')) {
+          return await this._spawnRun(prompt, {
+            onChunk,
+            useIsolatedConfig: true,
+            timeoutMs: options.timeoutMs,
+            signal: options.signal
+          });
+        }
+        throw error;
+      }
+    });
   }
 
   _extractText(data) {

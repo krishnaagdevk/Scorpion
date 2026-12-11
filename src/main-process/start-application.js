@@ -4,8 +4,10 @@ const {
   desktopCapturer,
   globalShortcut,
   ipcMain,
-  screen
+  screen,
+  shell
 } = require('electron');
+const path = require('path');
 const WebSocket = require('ws');
 
 const {
@@ -26,6 +28,7 @@ const {
 } = require('../services/state/app-state');
 const { createAssistantWindow } = require('../windows/assistant/window');
 const { createSafeSender } = require('./shared/safe-send');
+const { createSecureIpc } = require('./shared/secure-ipc');
 const { createGeminiRuntime } = require('./features/assistant/gemini-runtime');
 const { createScreenshotManager } = require('./features/assistant/screenshot-manager');
 const { registerAssistantIpc } = require('./features/assistant/ipc');
@@ -41,6 +44,23 @@ const { createQaManager } = require('./features/qa-history/qa-manager');
 const { runAllReadinessChecks } = require('../services/system/system-readiness');
 const { runPrivacyAudit } = require('../services/telemetry/environment-audit');
 const { createSessionTelemetry } = require('../services/telemetry/session-telemetry');
+const { createLicenseService, loadLicenseConfig } = require('../services/license/license-service');
+
+// AI and transcription actions that need an active daily unlock (when the build enforces it).
+const LICENSED_CHANNELS = new Set([
+  'analyze-stealth',
+  'analyze-stealth-with-context',
+  'ask-ai-with-session-context',
+  'suggest-response',
+  'generate-meeting-notes',
+  'generate-follow-up-email',
+  'answer-question',
+  'get-conversation-insights',
+  'translate-code-snippet',
+  'ask-follow-up-question',
+  'start-voice-recognition',
+  'transcribe-audio'
+]);
 
 function resolveStartupOptions(argv = process.argv) {
   const normalizedArgs = Array.isArray(argv)
@@ -89,6 +109,29 @@ async function startApplication() {
     return windowController.getMainWindow();
   });
 
+  const license = createLicenseService({
+    config: loadLicenseConfig({ isPackaged: app.isPackaged }),
+    dir: path.dirname(getAppStatePath(app)),
+    openExternal: (url) => shell.openExternal(url),
+    onChange: (status) => baseSendToRenderer('license-status-changed', status)
+  });
+
+  // Wraps ipcMain so licensed channels answer "locked" until the user has unlocked today.
+  const secureIpc = createSecureIpc(ipcMain);
+  const licensedIpc = {
+    handle: (channel, handler) => secureIpc.handle(
+      channel,
+      LICENSED_CHANNELS.has(channel)
+        ? (event, ...args) => {
+          if (license.isUnlocked()) return handler(event, ...args);
+          baseSendToRenderer('license-status-changed', license.getStatus());
+          return { success: false, locked: true, error: 'Daily unlock required.' };
+        }
+        : handler
+    ),
+    on: (...args) => secureIpc.on(...args)
+  };
+
   // Mobile server reports its own status (listening, URLs, client count) to
   // the desktop renderer via the un-augmented sender — we don't want it
   // bouncing back to mobile clients.
@@ -97,7 +140,8 @@ async function startApplication() {
     ? createMobileServer({
         getGeminiRuntime:     () => geminiRuntime,
         getScreenshotManager: () => screenshotManager,
-        notifyDesktop:        baseSendToRenderer
+        notifyDesktop:        baseSendToRenderer,
+        isUnlocked:           () => license.isUnlocked()
       })
     : {
         broadcast: () => {},
@@ -137,7 +181,8 @@ async function startApplication() {
     screen,
     getAppEnvironment: () => appEnvironment,
     getInitialOpacity: () => (windowController ? windowController.getCurrentWindowOpacity() : 1),
-    getInitialClickThrough: () => (windowController ? windowController.isClickThroughEnabled() : false)
+    getInitialClickThrough: () => (windowController ? windowController.isClickThroughEnabled() : false),
+    sendToMainWindow: sendToRenderer
   });
 
   windowController = createWindowController({
@@ -264,16 +309,20 @@ async function startApplication() {
     }, 50);
   }
 
-  ipcMain.handle('mobile-server-get-status', () => mobileServer.getStatus());
+  secureIpc.handle('mobile-server-get-status', () => mobileServer.getStatus());
+  secureIpc.handle('license-get-status', () => license.getStatus());
+  secureIpc.handle('license-refresh', () => license.refreshRemote());
+  secureIpc.handle('license-start-gate', () => license.startGate());
+  secureIpc.handle('license-redeem', (_event, code) => license.redeem(code));
 
-  qaManager.registerIpc(ipcMain);
+  qaManager.registerIpc(secureIpc);
   qaManager.ensureQaWindowCreated();
 
-  ipcMain.handle('run-system-readiness-checks', async () => {
+  secureIpc.handle('run-system-readiness-checks', async () => {
     return runAllReadinessChecks(app, appState);
   });
 
-  ipcMain.handle('run-privacy-audit', async () => {
+  secureIpc.handle('run-privacy-audit', async () => {
     let safeStorageAvailable = false;
     try {
       const { safeStorage } = require('electron');
@@ -292,15 +341,15 @@ async function startApplication() {
     return report;
   });
 
-  ipcMain.handle('get-session-telemetry', () => sessionTelemetry.getSnapshot());
+  secureIpc.handle('get-session-telemetry', () => sessionTelemetry.getSnapshot());
 
-  ipcMain.handle('mark-system-checks-completed', () => {
+  secureIpc.handle('mark-system-checks-completed', () => {
     appState = saveAppState(app, { hasCompletedInitialChecks: true });
     return { success: true };
   });
 
   registerAssistantIpc({
-    ipcMain,
+    ipcMain: licensedIpc,
     screenshotManager,
     ocrService,
     windowController,
@@ -313,12 +362,12 @@ async function startApplication() {
   });
 
   registerAssemblyAiIpc({
-    ipcMain,
+    ipcMain: licensedIpc,
     assemblyAiService
   });
 
   registerSettingsIpc({
-    ipcMain,
+    ipcMain: secureIpc,
     app,
     getAppEnvironment: () => appEnvironment,
     setAppEnvironment: (nextEnvironment) => {
@@ -369,6 +418,7 @@ async function startApplication() {
 
     loadPersistedAppState();
     screenshotManager.cleanupTransientResources();
+    license.refreshRemote().catch(() => {});
 
     logStartupConfiguration({
       appEnvironment,

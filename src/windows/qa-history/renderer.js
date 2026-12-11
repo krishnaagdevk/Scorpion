@@ -173,10 +173,6 @@ function renderCard(item, index) {
         <span class="card-time">${timeStr}</span>
       </div>
       <div class="card-actions">
-        <button class="action-pill-btn copy-answer-btn" data-id="${item.id}" data-tooltip="Copy complete answer">
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
-          <span>Copy</span>
-        </button>
         <button class="action-pill-btn delete-card-btn" data-id="${item.id}" data-tooltip="Remove question (can recall anytime)">
           <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
         </button>
@@ -189,7 +185,13 @@ function renderCard(item, index) {
           <span class="pulse-dot"></span>
           <span>TARGET QUESTION IDENTIFIED</span>
         </div>
-        ${hasRawContext ? `<button class="raw-transcript-toggle" data-target="raw-q-${item.id}">View Raw Transcript</button>` : ''}
+        <div class="question-header-actions">
+          ${hasRawContext ? `<button class="raw-transcript-toggle" data-target="raw-q-${item.id}">View Raw Transcript</button>` : ''}
+          <button type="button" class="mini-copy-btn copy-question-btn" data-id="${item.id}" data-tooltip="Copy question" aria-label="Copy question">
+            <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+            <span>Copy</span>
+          </button>
+        </div>
       </div>
       <div class="identified-question-title" id="question-text-${item.id}">
         ${escapeHtml(extractedQuestion)}
@@ -203,6 +205,10 @@ function renderCard(item, index) {
           <span class="ai-sparkle-icon">💡</span>
           <span>TELEPROMPTER AI ANSWER</span>
         </div>
+        <button type="button" class="mini-copy-btn copy-answer-btn" data-id="${item.id}" data-tooltip="Copy answer" aria-label="Copy answer">
+          <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          <span>Copy</span>
+        </button>
       </div>
       <div class="answer-content-body" id="answer-content-${item.id}">
         ${formatAnswerContent(item.answer, item.status, { itemId: item.id })}
@@ -403,6 +409,15 @@ function setupListeners() {
     });
   }
 
+  document.addEventListener('click', (e) => {
+    const clickedClose = e.target?.closest?.('#close-btn');
+    if (clickedClose && clickedClose !== closeBtn) {
+      e.stopPropagation();
+      e.preventDefault();
+      window.qaApi?.closeQaWindow?.();
+    }
+  });
+
   if (viewModeBtn) {
     viewModeBtn.addEventListener('click', () => {
       toggleViewMode();
@@ -515,16 +530,11 @@ function setupListeners() {
     if (copyCodeBtn) {
       const code = decodeURIComponent(copyCodeBtn.dataset.code || '');
       try {
-        await navigator.clipboard.writeText(code);
-        const originalHtml = copyCodeBtn.innerHTML;
-        copyCodeBtn.classList.add('copied');
-        copyCodeBtn.textContent = 'Copied!';
-        setTimeout(() => {
-          copyCodeBtn.classList.remove('copied');
-          copyCodeBtn.innerHTML = originalHtml;
-        }, 1500);
+        await writeTextToClipboard(code);
+        showQaCopyFeedback(copyCodeBtn, 'Copied', 'Copy');
       } catch (err) {
         console.error('Clipboard copy failed:', err);
+        showRecallToast('Copy failed');
       }
       return;
     }
@@ -621,7 +631,7 @@ function setupListeners() {
       }
 
       try {
-        await navigator.clipboard.writeText(qText);
+        await writeTextToClipboard(qText);
         const orig = chipBtn.textContent;
         chipBtn.classList.add('copied');
         chipBtn.textContent = `✓ ${orig}`;
@@ -633,22 +643,42 @@ function setupListeners() {
       return;
     }
 
+    const copyQuestionBtn = e.target.closest('.copy-question-btn');
+    if (copyQuestionBtn) {
+      const id = copyQuestionBtn.dataset.id;
+      const item = allItems.find(i => String(i.id) === String(id));
+      const qEl = document.getElementById(`question-text-${id}`);
+      const questionText = String(
+        (item ? extractQuestionTitle(item.question, item.answer) : '') ||
+        qEl?.innerText ||
+        ''
+      ).trim();
+      if (questionText) {
+        try {
+          await writeTextToClipboard(questionText);
+          showQaCopyFeedback(copyQuestionBtn, 'Copied', 'Copy');
+        } catch (err) {
+          console.error('Clipboard copy failed:', err);
+          showRecallToast('Copy failed');
+        }
+      }
+      return;
+    }
+
     const copyAnswerBtn = e.target.closest('.copy-answer-btn');
     if (copyAnswerBtn) {
       const id = copyAnswerBtn.dataset.id;
       const item = allItems.find(i => String(i.id) === String(id));
-      if (item && item.answer) {
+      const answerEl = document.getElementById(`answer-content-${id}`);
+      const rawAnswer = String(item?.answer || answerEl?.innerText || '').trim();
+      const answerText = cleanAnswerForCopy(rawAnswer);
+      if (answerText) {
         try {
-          await navigator.clipboard.writeText(item.answer);
-          const originalText = copyAnswerBtn.textContent;
-          copyAnswerBtn.classList.add('copied');
-          copyAnswerBtn.textContent = 'Copied!';
-          setTimeout(() => {
-            copyAnswerBtn.classList.remove('copied');
-            copyAnswerBtn.textContent = originalText;
-          }, 1500);
+          await writeTextToClipboard(answerText);
+          showQaCopyFeedback(copyAnswerBtn, 'Copied', 'Copy');
         } catch (err) {
           console.error('Clipboard copy failed:', err);
+          showRecallToast('Copy failed');
         }
       }
     }
@@ -781,6 +811,87 @@ function setupListeners() {
 let isWindowDragging = false;
 let isWindowResizing = false;
 
+const qaCopyResetTimers = new WeakMap();
+
+async function writeTextToClipboard(text) {
+  const value = String(text ?? '');
+
+  if (window.qaApi?.copyToClipboard) {
+    try {
+      const res = await window.qaApi.copyToClipboard(value);
+      if (res?.success) {
+        return;
+      }
+    } catch (err) {
+      console.warn('Electron IPC clipboard write failed, using fallback:', err);
+    }
+  }
+
+  if (navigator?.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch (err) {
+      console.warn('Clipboard API denied, using fallback copy path:', err);
+    }
+  }
+
+  const temporaryInput = document.createElement('textarea');
+  temporaryInput.value = value;
+  temporaryInput.setAttribute('readonly', '');
+  temporaryInput.style.position = 'fixed';
+  temporaryInput.style.left = '-9999px';
+  temporaryInput.style.top = '0';
+  document.body.appendChild(temporaryInput);
+  temporaryInput.select();
+  const copied = document.execCommand('copy');
+  document.body.removeChild(temporaryInput);
+  if (!copied) {
+    throw new Error('Clipboard write failed');
+  }
+}
+
+function stripModelAttribution(text) {
+  return String(text ?? '')
+    .replace(/\r?\n\r?\n?---\r?\n\*Model:[^\r\n]*\*\s*$/i, '')
+    .replace(/\r?\n?\*Model:[^\r\n]*\*\s*$/i, '')
+    .trim();
+}
+
+function cleanAnswerForCopy(text) {
+  const withoutModel = stripModelAttribution(text);
+  return withoutModel
+    .replace(/^(?:\*{0,2}🎯\s*Question:\*{0,2}|🎯\s*Question:?)\s*[^\r\n]*(?:\r?\n)+/i, '')
+    .trim();
+}
+
+function showQaCopyFeedback(button, copiedLabel = 'Copied', defaultLabel = 'Copy') {
+  if (!button) return;
+  const prevTimer = qaCopyResetTimers.get(button);
+  if (prevTimer) {
+    clearTimeout(prevTimer);
+  }
+
+  const labelSpan = button.querySelector('span');
+  button.classList.add('copied');
+  if (labelSpan) {
+    labelSpan.textContent = copiedLabel;
+  } else {
+    button.textContent = copiedLabel;
+  }
+
+  const timer = setTimeout(() => {
+    button.classList.remove('copied');
+    if (labelSpan) {
+      labelSpan.textContent = defaultLabel;
+    } else {
+      button.textContent = defaultLabel;
+    }
+    qaCopyResetTimers.delete(button);
+  }, 1500);
+  qaCopyResetTimers.set(button, timer);
+}
+
 function setupStealthWindowDrag() {
   const container = document.querySelector('.qa-container') || document.querySelector('.qa-titlebar');
   if (!container || !window.qaApi?.moveWindowBy) return;
@@ -791,11 +902,23 @@ function setupStealthWindowDrag() {
   let accumulatedDeltaX = 0;
   let accumulatedDeltaY = 0;
   let moveRaf = null;
+  let lockedSize = null;
+  let lastKnownBounds = null;
+
+  if (window.qaApi?.getWindowBounds) {
+    window.qaApi.getWindowBounds()
+      .then((bounds) => {
+        if (bounds && !bounds.error && bounds.width > 0 && bounds.height > 0) {
+          lastKnownBounds = { width: bounds.width, height: bounds.height };
+        }
+      })
+      .catch(() => {});
+  }
 
   container.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     if (isWindowResizing) return;
-    if (e.target.closest('button, input, select, textarea, a, [role="button"], .window-resize-handle, .qa-action-btn, .qa-btn, .action-btn, .filter-chip, .qa-history-item, code, pre')) return;
+    if (e.target.closest('button, input, select, textarea, a, [role="button"], .window-resize-handle, .qa-action-btn, .qa-btn, .action-btn, .filter-chip, .qa-history-item, .identified-question-title, .raw-transcript-body, .answer-content-body, code, pre')) return;
 
     e.preventDefault();
     isDragging = true;
@@ -804,6 +927,21 @@ function setupStealthWindowDrag() {
     lastScreenY = e.screenY;
     accumulatedDeltaX = 0;
     accumulatedDeltaY = 0;
+    lockedSize = lastKnownBounds ? { ...lastKnownBounds } : null;
+
+    if (window.qaApi?.getWindowBounds) {
+      window.qaApi.getWindowBounds()
+        .then((bounds) => {
+          if (bounds && !bounds.error && bounds.width > 0 && bounds.height > 0) {
+            lastKnownBounds = { width: bounds.width, height: bounds.height };
+            if (isDragging) {
+              lockedSize = { ...lastKnownBounds };
+            }
+          }
+        })
+        .catch(() => {});
+    }
+
     container.setPointerCapture?.(e.pointerId);
 
     const onPointerMove = (moveEvt) => {
@@ -824,7 +962,7 @@ function setupStealthWindowDrag() {
             const sendY = accumulatedDeltaY;
             accumulatedDeltaX = 0;
             accumulatedDeltaY = 0;
-            window.qaApi.moveWindowBy(sendX, sendY);
+            window.qaApi.moveWindowBy(sendX, sendY, lockedSize);
           }
         });
       }
@@ -833,24 +971,29 @@ function setupStealthWindowDrag() {
     const onPointerUp = (upEvt) => {
       isDragging = false;
       isWindowDragging = false;
-      container.releasePointerCapture?.(upEvt.pointerId);
+      if (upEvt?.pointerId !== undefined) {
+        container.releasePointerCapture?.(upEvt.pointerId);
+      }
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerup', onPointerUp);
       document.removeEventListener('pointercancel', onPointerUp);
+      window.removeEventListener('blur', onPointerUp);
       if (moveRaf) {
         window.cancelAnimationFrame(moveRaf);
         moveRaf = null;
       }
       if (accumulatedDeltaX !== 0 || accumulatedDeltaY !== 0) {
-        window.qaApi.moveWindowBy(accumulatedDeltaX, accumulatedDeltaY);
+        window.qaApi.moveWindowBy(accumulatedDeltaX, accumulatedDeltaY, lockedSize);
         accumulatedDeltaX = 0;
         accumulatedDeltaY = 0;
       }
+      lockedSize = null;
     };
 
     document.addEventListener('pointermove', onPointerMove);
     document.addEventListener('pointerup', onPointerUp);
     document.addEventListener('pointercancel', onPointerUp);
+    window.addEventListener('blur', onPointerUp);
   });
 }
 
@@ -1104,6 +1247,12 @@ async function init() {
   }
   if (window.StealthCursor?.initInputOnlyFocus && window.qaApi?.setWindowFocusable) {
     window.StealthCursor.initInputOnlyFocus((enabled) => window.qaApi.setWindowFocusable(enabled));
+  }
+  if (window.StealthCursor?.initSelectionCopySupport) {
+    window.StealthCursor.initSelectionCopySupport({
+      setFocusable: (enabled) => window.qaApi?.setWindowFocusable?.(enabled),
+      writeTextToClipboard
+    });
   }
   if (window.qaApi?.getQaHistory) {
     try {

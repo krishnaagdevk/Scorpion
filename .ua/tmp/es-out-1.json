@@ -1,0 +1,964 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 8,
+  "filesSkipped": [],
+  "filesUnreadable": [],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 8,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 8
+    }
+  },
+  "results": [
+    {
+      "path": ".env.example",
+      "language": "config",
+      "fileCategory": "config",
+      "totalLines": 20,
+      "nonEmptyLines": 16,
+      "definitions": [
+        {
+          "name": "HIDE_FROM_SCREEN_CAPTURE",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 7,
+          "endLine": 7
+        },
+        {
+          "name": "START_HIDDEN",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 12,
+          "endLine": 12
+        },
+        {
+          "name": "MAX_SCREENSHOTS",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 15,
+          "endLine": 15
+        },
+        {
+          "name": "SCREENSHOT_DELAY",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 16,
+          "endLine": 16
+        },
+        {
+          "name": "NODE_ENV",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 19,
+          "endLine": 19
+        },
+        {
+          "name": "NODE_OPTIONS",
+          "kind": "variable",
+          "fields": [],
+          "startLine": 20,
+          "endLine": 20
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "definitionCount": 6
+      }
+    },
+    {
+      "path": "BUILD_INSTRUCTIONS.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 252,
+      "nonEmptyLines": 188,
+      "sections": [
+        {
+          "heading": "Build Instructions - Chrome Disguised Executable",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Quick start (one command)",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Prerequisites",
+          "level": 2,
+          "line": 25
+        },
+        {
+          "heading": "Step 1: Check Existing Icons",
+          "level": 2,
+          "line": 35
+        },
+        {
+          "heading": "Option A: Extract from Chrome Installation",
+          "level": 3,
+          "line": 46
+        },
+        {
+          "heading": "Option B: Download Chrome Icon",
+          "level": 3,
+          "line": 52
+        },
+        {
+          "heading": "Step 2: Place Icons in Assets Folder",
+          "level": 3,
+          "line": 59
+        },
+        {
+          "heading": "Step 3: Build the Application",
+          "level": 2,
+          "line": 75
+        },
+        {
+          "heading": "For Windows (Portable EXE):",
+          "level": 3,
+          "line": 77
+        },
+        {
+          "heading": "Build Options:",
+          "level": 3,
+          "line": 86
+        },
+        {
+          "heading": "Step 4: Configure Environment",
+          "level": 2,
+          "line": 105
+        },
+        {
+          "heading": "Step 5: Run the Built Application",
+          "level": 2,
+          "line": 115
+        },
+        {
+          "heading": "Portable Version:",
+          "level": 3,
+          "line": 117
+        },
+        {
+          "heading": "Running in Background:",
+          "level": 3,
+          "line": 122
+        },
+        {
+          "heading": "Build Configuration Details",
+          "level": 2,
+          "line": 130
+        },
+        {
+          "heading": "Stealth Features",
+          "level": 2,
+          "line": 141
+        },
+        {
+          "heading": "Testing the Build",
+          "level": 2,
+          "line": 150
+        },
+        {
+          "heading": "Advanced: Custom Build Options",
+          "level": 2,
+          "line": 170
+        },
+        {
+          "heading": "Change the disguise name:",
+          "level": 3,
+          "line": 172
+        },
+        {
+          "heading": "Change the output filename:",
+          "level": 3,
+          "line": 178
+        },
+        {
+          "heading": "Add auto-start on Windows login:",
+          "level": 3,
+          "line": 185
+        },
+        {
+          "heading": "Troubleshooting",
+          "level": 2,
+          "line": 196
+        },
+        {
+          "heading": "Icon not showing:",
+          "level": 3,
+          "line": 198
+        },
+        {
+          "heading": "Build fails:",
+          "level": 3,
+          "line": 203
+        },
+        {
+          "heading": ".env file missing in build:",
+          "level": 3,
+          "line": 207
+        },
+        {
+          "heading": "Security Notes",
+          "level": 2,
+          "line": 211
+        },
+        {
+          "heading": "File Locations After Build",
+          "level": 2,
+          "line": 220
+        },
+        {
+          "heading": "Distribution",
+          "level": 2,
+          "line": 234
+        },
+        {
+          "heading": "Updating",
+          "level": 2,
+          "line": 241
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 29
+      }
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 99,
+      "nonEmptyLines": 76,
+      "sections": [
+        {
+          "heading": "Contributing to OpenCluely",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "🌟 How You Can Contribute",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "🛠️ Development Setup",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "1. Prerequisites",
+          "level": 3,
+          "line": 19
+        },
+        {
+          "heading": "2. Fork and Clone",
+          "level": 3,
+          "line": 25
+        },
+        {
+          "heading": "3. Install Dependencies",
+          "level": 3,
+          "line": 32
+        },
+        {
+          "heading": "4. Run Locally",
+          "level": 3,
+          "line": 38
+        },
+        {
+          "heading": "5. Run the Test Suite",
+          "level": 3,
+          "line": 47
+        },
+        {
+          "heading": "📐 Architecture & Principles",
+          "level": 2,
+          "line": 55
+        },
+        {
+          "heading": "🚀 Submitting a Pull Request",
+          "level": 2,
+          "line": 73
+        },
+        {
+          "heading": "💬 Community & Support",
+          "level": 2,
+          "line": 93
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 206,
+      "nonEmptyLines": 151,
+      "sections": [
+        {
+          "heading": "🕵️‍♂️ OpenCluely 2.0",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "The Ultimate Open-Source AI Interview Copilot & Live Meeting Assistant",
+          "level": 3,
+          "line": 4
+        },
+        {
+          "heading": "⚡ Why OpenCluely? (Comparison)",
+          "level": 2,
+          "line": 26
+        },
+        {
+          "heading": "🚀 Key Superpowers",
+          "level": 2,
+          "line": 42
+        },
+        {
+          "heading": "👻 1. Live Coding \"Ghost Mode\" (`Alt+Shift+P`)",
+          "level": 3,
+          "line": 44
+        },
+        {
+          "heading": "🪟 2. Dual-Window Teleprompter Companion (`Alt+Shift+Q`)",
+          "level": 3,
+          "line": 48
+        },
+        {
+          "heading": "⚡ 3. Antigravity CLI Integration (Zero-Key Gemini 3.8 Flash Low)",
+          "level": 3,
+          "line": 53
+        },
+        {
+          "heading": "🛡️ 4. 100% Screen Share Invisibility & Borderless Stealth",
+          "level": 3,
+          "line": 58
+        },
+        {
+          "heading": "📱 5. Mobile Companion (`:7823`)",
+          "level": 3,
+          "line": 63
+        },
+        {
+          "heading": "🩺 6. Pre-Flight System Readiness Diagnostics",
+          "level": 3,
+          "line": 67
+        },
+        {
+          "heading": "⌨️ Global Keyboard Shortcuts",
+          "level": 2,
+          "line": 77
+        },
+        {
+          "heading": "🛠️ Quick Start",
+          "level": 2,
+          "line": 97
+        },
+        {
+          "heading": "Prerequisites",
+          "level": 3,
+          "line": 99
+        },
+        {
+          "heading": "Installation",
+          "level": 3,
+          "line": 104
+        },
+        {
+          "heading": "Run in Development",
+          "level": 3,
+          "line": 118
+        },
+        {
+          "heading": "Build Standalone Executable (Recommended for Daily Use)",
+          "level": 3,
+          "line": 131
+        },
+        {
+          "heading": "📂 Project Architecture",
+          "level": 2,
+          "line": 147
+        },
+        {
+          "heading": "🤝 Contributing",
+          "level": 2,
+          "line": 173
+        },
+        {
+          "heading": "👤 Author & Maintainer",
+          "level": 2,
+          "line": 186
+        },
+        {
+          "heading": "📈 Star History",
+          "level": 2,
+          "line": 196
+        },
+        {
+          "heading": "⚖️ License & Disclaimer",
+          "level": 2,
+          "line": 202
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 21
+      }
+    },
+    {
+      "path": "SETUP-VOSK.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 147,
+      "nonEmptyLines": 103,
+      "sections": [
+        {
+          "heading": "Vosk Setup Guide",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Prerequisites",
+          "level": 2,
+          "line": 5
+        },
+        {
+          "heading": "Installation Steps",
+          "level": 2,
+          "line": 12
+        },
+        {
+          "heading": "1. Install Python Dependencies",
+          "level": 3,
+          "line": 14
+        },
+        {
+          "heading": "2. Model Download",
+          "level": 3,
+          "line": 27
+        },
+        {
+          "heading": "Troubleshooting",
+          "level": 2,
+          "line": 37
+        },
+        {
+          "heading": "Common Issues",
+          "level": 3,
+          "line": 39
+        },
+        {
+          "heading": "1. No Microphone Access",
+          "level": 4,
+          "line": 41
+        },
+        {
+          "heading": "2. Model Download Fails",
+          "level": 4,
+          "line": 52
+        },
+        {
+          "heading": "3. Performance Issues",
+          "level": 4,
+          "line": 63
+        },
+        {
+          "heading": "Manual Model Installation",
+          "level": 3,
+          "line": 74
+        },
+        {
+          "heading": "Advanced Configuration",
+          "level": 2,
+          "line": 84
+        },
+        {
+          "heading": "Selecting Different Models",
+          "level": 3,
+          "line": 86
+        },
+        {
+          "heading": "Audio Device Selection",
+          "level": 3,
+          "line": 99
+        },
+        {
+          "heading": "System-Specific Notes",
+          "level": 2,
+          "line": 112
+        },
+        {
+          "heading": "Windows",
+          "level": 3,
+          "line": 114
+        },
+        {
+          "heading": "macOS",
+          "level": 3,
+          "line": 119
+        },
+        {
+          "heading": "Linux",
+          "level": 3,
+          "line": 123
+        },
+        {
+          "heading": "Additional Resources",
+          "level": 2,
+          "line": 134
+        },
+        {
+          "heading": "Support",
+          "level": 2,
+          "line": 140
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 20
+      }
+    },
+    {
+      "path": "notes.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 357,
+      "nonEmptyLines": 290,
+      "sections": [
+        {
+          "heading": "Open-Cluely Codebase Structure (Updated)",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "1) Runtime Architecture",
+          "level": 2,
+          "line": 6
+        },
+        {
+          "heading": "2) Top-Level Files And Folders",
+          "level": 2,
+          "line": 27
+        },
+        {
+          "heading": "3) `src/` Detailed File Ownership",
+          "level": 2,
+          "line": 41
+        },
+        {
+          "heading": "`src/main.js`",
+          "level": 3,
+          "line": 43
+        },
+        {
+          "heading": "`src/config.js`",
+          "level": 3,
+          "line": 46
+        },
+        {
+          "heading": "`src/bootstrap/environment.js`",
+          "level": 3,
+          "line": 54
+        },
+        {
+          "heading": "`src/main-process/`",
+          "level": 3,
+          "line": 61
+        },
+        {
+          "heading": "`src/main-process/start-application.js`",
+          "level": 4,
+          "line": 63
+        },
+        {
+          "heading": "`src/main-process/startup-logging.js`",
+          "level": 4,
+          "line": 74
+        },
+        {
+          "heading": "`src/main-process/shared/safe-send.js`",
+          "level": 4,
+          "line": 77
+        },
+        {
+          "heading": "`src/main-process/features/window/window-constants.js`",
+          "level": 4,
+          "line": 80
+        },
+        {
+          "heading": "`src/main-process/features/window/window-controller.js`",
+          "level": 4,
+          "line": 86
+        },
+        {
+          "heading": "`src/main-process/features/assistant/gemini-runtime.js`",
+          "level": 4,
+          "line": 95
+        },
+        {
+          "heading": "`src/main-process/features/assistant/screenshot-manager.js`",
+          "level": 4,
+          "line": 102
+        },
+        {
+          "heading": "`src/main-process/features/assistant/ipc.js`",
+          "level": 4,
+          "line": 110
+        },
+        {
+          "heading": "`src/main-process/features/settings/ipc.js`",
+          "level": 4,
+          "line": 119
+        },
+        {
+          "heading": "`src/services/`",
+          "level": 3,
+          "line": 124
+        },
+        {
+          "heading": "`src/services/ai/gemini-service.js`",
+          "level": 4,
+          "line": 126
+        },
+        {
+          "heading": "`src/services/ai/prompts.js`",
+          "level": 4,
+          "line": 134
+        },
+        {
+          "heading": "`src/services/assembly-ai/service.js`",
+          "level": 4,
+          "line": 145
+        },
+        {
+          "heading": "`src/services/assembly-ai/stt-history.js`",
+          "level": 4,
+          "line": 153
+        },
+        {
+          "heading": "`src/services/assembly-ai/ipc.js`",
+          "level": 4,
+          "line": 158
+        },
+        {
+          "heading": "`src/services/state/app-state.js`",
+          "level": 4,
+          "line": 165
+        },
+        {
+          "heading": "`src/windows/assistant/`",
+          "level": 3,
+          "line": 169
+        },
+        {
+          "heading": "`src/windows/assistant/window.js`",
+          "level": 4,
+          "line": 171
+        },
+        {
+          "heading": "`src/windows/assistant/preload.js`",
+          "level": 4,
+          "line": 177
+        },
+        {
+          "heading": "`src/windows/assistant/preload/create-electron-api.js`",
+          "level": 4,
+          "line": 181
+        },
+        {
+          "heading": "`src/windows/assistant/preload/actions.js`",
+          "level": 4,
+          "line": 184
+        },
+        {
+          "heading": "`src/windows/assistant/preload/listeners.js`",
+          "level": 4,
+          "line": 188
+        },
+        {
+          "heading": "`src/windows/assistant/preload/helpers.js`",
+          "level": 4,
+          "line": 191
+        },
+        {
+          "heading": "`src/windows/assistant/renderer.html`",
+          "level": 4,
+          "line": 196
+        },
+        {
+          "heading": "`src/windows/assistant/styles.css`",
+          "level": 4,
+          "line": 206
+        },
+        {
+          "heading": "`src/windows/assistant/renderer-globals.d.ts`",
+          "level": 4,
+          "line": 214
+        },
+        {
+          "heading": "`src/windows/assistant/pcm-capture-worklet.js`",
+          "level": 4,
+          "line": 217
+        },
+        {
+          "heading": "`src/windows/assistant/renderer.js`",
+          "level": 4,
+          "line": 220
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/ai-context/`",
+          "level": 3,
+          "line": 237
+        },
+        {
+          "heading": "`message-types.js`",
+          "level": 4,
+          "line": 239
+        },
+        {
+          "heading": "`message-store.js`",
+          "level": 4,
+          "line": 242
+        },
+        {
+          "heading": "`context-bundle.js`",
+          "level": 4,
+          "line": 248
+        },
+        {
+          "heading": "`toggle-ui.js`",
+          "level": 4,
+          "line": 256
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/chat/`",
+          "level": 3,
+          "line": 259
+        },
+        {
+          "heading": "`chat-ui-manager.js`",
+          "level": 4,
+          "line": 261
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/layout/`",
+          "level": 3,
+          "line": 269
+        },
+        {
+          "heading": "`window-adjustments.js`",
+          "level": 4,
+          "line": 271
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/listeners/`",
+          "level": 3,
+          "line": 276
+        },
+        {
+          "heading": "`event-listeners.js`",
+          "level": 4,
+          "line": 278
+        },
+        {
+          "heading": "`ipc-listeners.js`",
+          "level": 4,
+          "line": 285
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/settings/`",
+          "level": 3,
+          "line": 293
+        },
+        {
+          "heading": "`shortcut-manager.js`",
+          "level": 4,
+          "line": 295
+        },
+        {
+          "heading": "`settings-panel-manager.js`",
+          "level": 4,
+          "line": 299
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/transcription/`",
+          "level": 3,
+          "line": 305
+        },
+        {
+          "heading": "`transcription-manager.js`",
+          "level": 4,
+          "line": 307
+        },
+        {
+          "heading": "`src/windows/assistant/renderer/features/assembly-ai/`",
+          "level": 3,
+          "line": 315
+        },
+        {
+          "heading": "`source-state.js`",
+          "level": 4,
+          "line": 317
+        },
+        {
+          "heading": "`audio-pipeline.js`",
+          "level": 4,
+          "line": 320
+        },
+        {
+          "heading": "`transcript-buffer.js`",
+          "level": 4,
+          "line": 327
+        },
+        {
+          "heading": "`src/windows/legacy/`",
+          "level": 3,
+          "line": 330
+        },
+        {
+          "heading": "`whisper-worker.js`",
+          "level": 4,
+          "line": 332
+        },
+        {
+          "heading": "`renderer-whisper-backup.js`",
+          "level": 4,
+          "line": 335
+        },
+        {
+          "heading": "`renderer-webspeech-broken.js`",
+          "level": 4,
+          "line": 338
+        },
+        {
+          "heading": "4) Quick Boundaries (What Goes Where)",
+          "level": 2,
+          "line": 341
+        },
+        {
+          "heading": "5) Practical Guidance For New Changes",
+          "level": 2,
+          "line": 349
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 63
+      }
+    },
+    {
+      "path": "package.json",
+      "language": "json",
+      "fileCategory": "config",
+      "totalLines": 97,
+      "nonEmptyLines": 97,
+      "sections": [
+        {
+          "heading": "name",
+          "level": 1,
+          "line": 2
+        },
+        {
+          "heading": "version",
+          "level": 1,
+          "line": 3
+        },
+        {
+          "heading": "description",
+          "level": 1,
+          "line": 4
+        },
+        {
+          "heading": "main",
+          "level": 1,
+          "line": 5
+        },
+        {
+          "heading": "scripts",
+          "level": 1,
+          "line": 6
+        },
+        {
+          "heading": "dependencies",
+          "level": 1,
+          "line": 17
+        },
+        {
+          "heading": "devDependencies",
+          "level": 1,
+          "line": 25
+        },
+        {
+          "heading": "build",
+          "level": 1,
+          "line": 30
+        },
+        {
+          "heading": "author",
+          "level": 1,
+          "line": 95
+        },
+        {
+          "heading": "license",
+          "level": 1,
+          "line": 96
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 10
+      }
+    },
+    {
+      "path": "pnpm-workspace.yaml",
+      "language": "yaml",
+      "fileCategory": "config",
+      "totalLines": 4,
+      "nonEmptyLines": 4,
+      "sections": [
+        {
+          "heading": "allowBuilds",
+          "level": 1,
+          "line": 1
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 1
+      }
+    }
+  ]
+}

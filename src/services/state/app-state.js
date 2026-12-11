@@ -5,6 +5,9 @@ const APP_STATE_DIR_NAME = 'cache';
 const APP_STATE_FILE_NAME = 'app-state.json';
 const ENCRYPTED_SECRET_PREFIX = 'enc:v1:';
 const SECRET_STATE_KEYS = ['geminiApiKey', 'assemblyAiApiKey', 'openaiCompatibleApiKey'];
+// Personal text (resume etc.): encrypted when the OS keychain is available, but
+// never dropped when it is not - losing a user's resume would be worse than plaintext.
+const PRIVATE_TEXT_KEYS = ['candidateResume', 'jobDescription', 'companyInfo', 'projectDetails'];
 
 function resolveSafeStorage(safeStorageOverride) {
   if (safeStorageOverride) {
@@ -50,6 +53,14 @@ function encryptStateSecrets(state, safeStorageOverride) {
       }
     }
   }
+  if (canEncrypt) {
+    for (const key of PRIVATE_TEXT_KEYS) {
+      const rawValue = nextState[key];
+      if (typeof rawValue === 'string' && rawValue.trim() && !rawValue.startsWith(ENCRYPTED_SECRET_PREFIX)) {
+        nextState[key] = `${ENCRYPTED_SECRET_PREFIX}${storage.encryptString(rawValue).toString('base64')}`;
+      }
+    }
+  }
   return nextState;
 }
 
@@ -62,7 +73,7 @@ function decryptStateSecrets(state, safeStorageOverride) {
   const canDecrypt = canUseSafeStorage(storage);
   const nextState = { ...state };
 
-  for (const key of SECRET_STATE_KEYS) {
+  for (const key of [...SECRET_STATE_KEYS, ...PRIVATE_TEXT_KEYS]) {
     const rawValue = nextState[key];
     if (typeof rawValue === 'string' && rawValue.startsWith(ENCRYPTED_SECRET_PREFIX)) {
       if (!canDecrypt) {
@@ -110,7 +121,7 @@ function getDefaultAppState() {
     projectDetails: '',
     autoCopilotEnabled: true,
     oaModeEnabled: false,
-    wipeHistoryOnExit: false,
+    wipeHistoryOnExit: true,
     hasCompletedInitialChecks: false
   };
 }

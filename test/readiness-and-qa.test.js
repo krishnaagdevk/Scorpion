@@ -272,3 +272,32 @@ test('detectQuestionType accurately categorizes technical, behavioral, and syste
   assert.equal(conceptQ.type, 'concept');
   assert.equal(conceptQ.pillClass, 'concept');
 });
+
+test('window management fixes preserve size on drag, enable QA close, and unpin QA z-order by default', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+
+  const qaWindowSource = fs.readFileSync(
+    path.join(__dirname, '../src/windows/qa-history/window.js'),
+    'utf8'
+  );
+  assert.match(qaWindowSource, /alwaysOnTop:\s*true/);
+  assert.match(qaWindowSource, /acceptFirstMouse:\s*true/);
+  assert.match(qaWindowSource, /qaWindow\.setAlwaysOnTop\s*\(\s*true,\s*'floating'/);
+  assert.doesNotMatch(qaWindowSource, /qaWindow\.setAlwaysOnTop\s*\(\s*true,\s*'pop-up-menu'/);
+
+  const qaHtmlSource = fs.readFileSync(
+    path.join(__dirname, '../src/windows/qa-history/renderer.html'),
+    'utf8'
+  );
+  assert.match(qaHtmlSource, /id="close-btn"\s+type="button"/);
+
+  const assistantIpcSource = fs.readFileSync(
+    path.join(__dirname, '../src/main-process/features/assistant/ipc.js'),
+    'utf8'
+  );
+  const moveHandlerMatch = assistantIpcSource.match(/ipcMain\.handle\('move-window-by'[\s\S]*?\n  \}\);/);
+  assert.ok(moveHandlerMatch, 'move-window-by handler should exist');
+  assert.match(moveHandlerMatch[0], /win\.setBounds\(/);
+  assert.doesNotMatch(moveHandlerMatch[0], /win\.setPosition\(/);
+});

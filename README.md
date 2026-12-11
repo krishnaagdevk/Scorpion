@@ -1,202 +1,217 @@
-<div align="center">
+# Scorpion
 
-# 🕵️‍♂️ OpenCluely 2.0
-### Private, Seamless AI Assistant for Live Meetings & Coding Sessions
+**An AI-powered Technical Interview Prep & Meeting Co-Pilot for developers.**
 
-[![GitHub stars](https://img.shields.io/github/stars/TechyCSR/OpenCluely?style=for-the-badge&logo=github&color=38bdf8)](https://github.com/TechyCSR/OpenCluely/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/TechyCSR/OpenCluely?style=for-the-badge&logo=github&color=a855f7)](https://github.com/TechyCSR/OpenCluely/network)
-[![GitHub issues](https://img.shields.io/github/issues/TechyCSR/OpenCluely?style=for-the-badge&color=22c55e)](https://github.com/TechyCSR/OpenCluely/issues)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
-
-**A private AI assistant that stays out of your way: seamless, local-first, and built for uninterrupted workflow.**  
-> Screen-capture exclusion (`WDA_EXCLUDEFROMCAPTURE`, Windows 10 2004+) keeps the overlay out of most window/screen sharing, but it does not cover every capture path (e.g. a camera pointed at the screen, hardware/HDMI capture, or remote-desktop and proctoring tools that capture differently). Test with your own meeting app and follow the rules of the meeting, interview or exam you are in.  
-Powered by **Google Antigravity (Gemini 3.8 Flash Low)**, **AssemblyAI Streaming STT**, **Windows Native Speech**, and an intelligent **Dual-Window Teleprompter**.
-
-[Features](#-key-superpowers) • [Why OpenCluely?](#-why-opencluely) • [Shortcuts](#-global-keyboard-shortcuts) • [Quick Start](#-quick-start) • [Architecture](#-architecture) • [Contributing](#-contributing)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./package.json)
+[![Electron](https://img.shields.io/badge/Electron-28-47848F.svg?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933.svg?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![Repository](https://img.shields.io/badge/GitHub-krishnaagdevk%2FScorpion-181717.svg?logo=github)](https://github.com/krishnaagdevk/Scorpion)
 
 ---
 
-<img width="1137" alt="OpenCluely HUD & Teleprompter Interface" src="https://github.com/user-attachments/assets/b9250f36-5623-45da-ab8e-8265ee079e92" />
-<img width="1137" alt="OpenCluely Q&A Teleprompter & Code Solver" src="https://github.com/user-attachments/assets/68c14d18-fcb3-4ee5-9f98-d137b744156e" />
+## Overview
 
-</div>
+**Scorpion** is a lightweight desktop co-pilot designed to keep software engineers focused and organized during **mock technical interviews, coding practice, study sessions, and live team meetings**. Instead of juggling multiple browser tabs or losing editor context, Scorpion brings live speech transcription, structured technical explanations, screen-context analysis, and session note-taking together in a calm, distraction-free workspace alongside your IDE.
+
+### Key Pillars
+
+- **Stay in Flow**: Dockable, compact glass overlay with optional click-through mode so you can keep typing in VS Code or your editor without constant Alt-Tabbing.
+- **Structured Technical Clarity**: Streams clear coding and architecture breakdowns with complexity summaries, edge-case callouts, and multi-language translation—not vague walls of text.
+- **Meeting & Prep Productivity**: Real-time transcription merges spoken questions smoothly into context for one-click **Suggest**, **Notes**, and **Insights**, or exports directly to Markdown.
+- **Privacy-First Local Architecture**: API keys are encrypted at rest with OS-backed credential storage (`safeStorage`), remote/LAN mobile sync is opt-in and token-protected, and optional screen-share window isolation keeps your private notes out of shared presentations.
 
 ---
 
-## ⚡ Why OpenCluely?
+## Features
 
-| Focus | What you get |
+### 1. Live Speech Transcription & Meeting Insights
+- **Dual-Channel Audio Capture**: Capture microphone input, desktop/system audio, or both simultaneously with a 16 kHz Web Audio processing pipeline and clean utterance merging.
+- **Cloud + Offline Speech Engines**:
+  - **AssemblyAI Streaming** (`universal-streaming-english` and `universal-streaming-multilingual`) for low-latency real-time transcription.
+  - **Windows Native Speech (`System.Speech`)** fallback via PowerShell worker when offline or when no AssemblyAI key is configured.
+- **One-Click Conversation Aids**:
+  - **Suggest (`Alt+Shift+G`)**: Concise, speakable talking points grounded in recent transcript context.
+  - **Notes (`Alt+Shift+N`)**: Structured summary notes generated from selected context.
+  - **Insights (`Alt+Shift+I`)**: Actionable takeaways, follow-ups, and key observations.
+
+### 2. Interview Q&A Companion Window (`Alt+Shift+Q`)
+- **Two Dedicated Views**:
+  - **Flashcard Mode**: Fast-scanning layout highlighting key points and clean solutions.
+  - **Full Teleprompter Mode**: Expanded view for in-depth technical walkthroughs and review.
+- **Pinned Summary Strip**: Surfaces **Time Complexity**, **Space Complexity**, and key **Pitfalls / Edge Cases** directly above solution code blocks.
+- **Clarifying & Follow-Up Question Chips**: Automatically surfaces relevant clarifying questions and likely follow-up prompts for deeper practice.
+- **One-Click Language Re-Translation**: Translate coding solutions between **Python**, **Java**, **C++**, **TypeScript**, and **Go** (plus default language preferences for JavaScript, Rust, C#, and Kotlin).
+- **Search, Filter & Export**: Filter by `All`, `Code & OA`, or `Interviewer Qs`, search across recorded answers, undo/recall cleared items, or export the full session to **Markdown (`.md`)**.
+
+### 3. Screen Context & Interactive Chat
+- **Selective Screenshot Context (`Alt+Shift+S`)**: Capture reference diagrams, coding prompts, or error logs into the session feed and toggle exactly which screenshots or transcript turns are shared with the AI.
+- **Hybrid OCR & Visual Reasoning**: Combines local OCR extraction (`eng.traineddata` / Windows OCR service) with multimodal **Ask AI (`Alt+Shift+A`)** and **Screen AI (`Alt+Shift+E`)**.
+- **Parallel Quick Side-Questions (`/btw`)**: Prefix a composer message with `/btw` to ask a fast, inline side question without interrupting your main study thread.
+- **Incremental Streaming & Request Control**: Smooth, frame-paced Markdown rendering with on-demand **Cancel / Stop** controls and request timeouts.
+
+### 4. Multi-Provider AI Engine with Resilient Failover
+Configure your preferred AI backend—or let Scorpion automatically fall back across providers if a rate limit or network issue occurs:
+1. **`antigravity`** *(Default)* — Local Antigravity CLI (`agy`) warm daemon; zero API key required when signed in locally.
+2. **`openai-compatible`** — Any OpenAI-compatible HTTP endpoint.
+3. **`gemini`** — Google Gemini API with multi-key comma-separated rotation (`gemini-2.5-flash-lite`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite-preview`, `gemini-3.1-pro-preview`).
+4. **`opencode`** — Local OpenCode CLI with model discovery and caching.
+5. **`ollama`** — Fully local LLMs via Ollama (`http://localhost:11434`, default `llama3.2`, with live model fetching).
+6. **`codex`** — OpenAI Codex CLI (`codex`).
+7. **`claude-code`** — Claude Code CLI (`claude`) or custom local CLI command.
+
+### 5. Workspace Ergonomics & Privacy Controls
+- **Screen-Share Privacy Isolation (`HIDE_FROM_SCREEN_CAPTURE=true`)**: Uses OS display-affinity APIs (`WDA_EXCLUDEFROMCAPTURE` on Windows 10 2004+ / macOS content protection) so your personal study notes and co-pilot overlay stay out of shared video-call windows. Note: full monitor/hardware recording or browser permission prompts depend on your OS and conferencing tool; use responsibly.
+- **Non-Focus-Stealing Interaction**: Overlay windows avoid stealing keyboard focus from your editor until you explicitly click an editable field, shortcut control, or text composer.
+- **Pass-Through & Dock Modes**: Toggle click-through pass-through (`Alt+Shift+P`) to edit code underneath the overlay, dock to a slim top bar (`Alt+Shift+D`), adjust opacity (`1/10`–`10/10`), or resize and nudge with presets.
+- **Encrypted Local Storage**: Credentials saved through the Settings panel use Electron `safeStorage` OS encryption rather than plaintext config files, and packaged builds never bundle `.env` files.
+- **Pre-Flight Readiness & Local Diagnostics**: Built-in environment audit and system readiness checks verify audio, OCR, AI CLI availability, and privacy settings before a session starts.
+- **Opt-In Mobile Companion Server**: Disabled by default for security; set `SCORPION_ENABLE_MOBILE_SERVER=true` to serve a bearer-token-authenticated companion web view on port `7823`.
+
+---
+
+## Quick Start
+
+### Prerequisites
+- **Node.js 18+** (with `npm`)
+- **Windows 10 / 11** *(primary platform; macOS and Linux builds are also configured)*
+- At least one AI source:
+  - Local **Antigravity CLI (`agy`)**, **OpenCode (`opencode`)**, **Codex**, or **Claude Code**, or
+  - **Ollama** running locally, or
+  - A **Gemini** / OpenAI-compatible API key entered in Settings
+- *(Optional)* **AssemblyAI API Key** for cloud streaming transcription (otherwise Windows Native Speech can run locally on Windows).
+
+### Installation & Running
+
+```bash
+git clone https://github.com/krishnaagdevk/Scorpion.git
+cd Scorpion
+npm ci
+npm start
+```
+
+Available npm scripts:
+
+| Command | Purpose |
 | :--- | :--- |
-| **Seamless** | Click-through **Ghost Mode** (`Alt+Shift+P`) lets you keep typing in your editor while answers float above it. No resize borders, no cursor changes, no focus stealing. |
-| **Private** | Local-first. API keys are encrypted with the OS keychain (`safeStorage`). The phone companion binds to `127.0.0.1` by default and requires a token. Windows are excluded from most screen-share capture. |
-| **Uninterrupted** | Automatic failover across AI providers and models, with a cooldown for providers that just failed. Request timeouts keep a hung endpoint from freezing the queue. Offline speech fallback needs no API key. |
-| **Free to run** | Open-source. Works with the local Antigravity CLI, OpenCode free models, Ollama, any OpenAI-compatible endpoint, or your own Gemini keys. |
+| `npm start` | Launch Scorpion desktop app |
+| `npm run dev` | Launch with development logging/mode flags |
+| `npm run start:hidden` | Launch minimized in background mode |
+| `npm test` | Run automated Node test suite across `test/*.test.js` |
+| `npm run build` | Build portable release for the current OS (`dist/Scorpion.exe` on Windows) |
+| `npm run build:win` | Build portable Windows executable (`dist/Scorpion.exe`) |
+| `npm run build:installer` | Build Windows NSIS installer (`dist/Scorpion-Setup.exe`) |
+| `npm run build:mac` | Build macOS `.dmg` / `.zip` package |
+| `npm run build:linux` | Build Linux `AppImage` package |
+
+See [BUILD_INSTRUCTIONS.md](./BUILD_INSTRUCTIONS.md) for detailed packaging instructions.
 
 ---
 
-## 🚀 Key Superpowers
+## Configuration
 
-### 👻 1. Ghost Mode: Work Without Switching Windows (`Alt+Shift+P`)
-* **The Problem:** Floating overlays swallow clicks and keystrokes, so you keep alt-tabbing and moving windows to get at your editor, terminal or notes.
-* **The Solution:** Press `Alt+Shift+P`. Both windows pass mouse and keyboard input straight through to the app underneath. Read the answer, keep typing, never break flow.
+### In-App Settings (Recommended)
+Open **Settings** from the overlay toolbar:
+- **AI Models**: Choose AI provider (`antigravity`, `codex`, `claude-code`, `gemini`, `ollama`), select or fetch models, add Gemini API keys, and set your default programming language.
+- **Audio & Speech**: Configure your AssemblyAI API key and streaming speech model (`universal-streaming-english` or `universal-streaming-multilingual`).
+- **Profile & Keys**: Adjust window opacity (`1/10` to `10/10`) and review registered global keyboard shortcuts.
 
-### 🪟 2. Dual-Window Teleprompter Companion (`Alt+Shift+Q`)
-* Keeps your primary controls minimal while routing questions and answers to a dedicated **Q&A Companion Window**.
-* **Visual Teleprompter Parsing:** Extracts the target question, highlights a concise **"Say This"** box, tags Time & Space complexity, and formats runnable code blocks with 1-click copy.
-* **Instant Redo/Recall Buffer:** Remove items with one click and restore them with `↺ Recall`.
+API keys entered in Settings are encrypted at rest via `safeStorage`.
 
-### 🔁 3. Reliable, Uninterrupted AI
-* **Auto-routing and failover** across Antigravity, OpenCode, Gemini keys, Ollama, OpenAI-compatible endpoints, Codex and Claude Code. A failing provider moves to the back of the line, so you stop paying its timeout on every request.
-* **Clean streaming:** if a provider fails mid-answer, the partial text is cleared and the fallback restarts, so you never see duplicated output.
-* Zero paid API keys needed with the local Antigravity CLI (`agy`).
+### Optional Environment Overrides (`.env`)
+Copy `.env.example` to `.env` if you want to customize runtime behavior flags during local runs:
 
-### 🛡️ 4. Privacy & Low-Profile Design
-* **Capture exclusion:** `WDA_EXCLUDEFROMCAPTURE` hides the windows from most screen-share and window capture. It is best-effort, not a guarantee (see the note at the top).
-* **Local-first secrets:** API keys are encrypted at rest with the OS keychain. The mobile server is bound to localhost with token auth and remote clear disabled by default.
-* **Quiet UI:** no DWM resize margins (`resizable: false`), in-app tooltips instead of native ones, and a consistent arrow cursor so the overlay doesn't flicker or draw attention.
+```env
+HIDE_FROM_SCREEN_CAPTURE=true
+START_HIDDEN=false
+MAX_SCREENSHOTS=50
+SCREENSHOT_DELAY=1000
+NODE_ENV=production
+NODE_OPTIONS=--max-old-space-size=4096
+```
 
-### 📱 5. Mobile Companion (`:7823`)
-* Runs a local HTTP + WebSocket server exposing a clean mobile interface.
-* Control the assistant entirely from your smartphone: trigger screenshots, ask AI, or check answers without touching the desktop or leaving your current window.
-
-### 🩺 6. Pre-Flight System Readiness Diagnostics
-* 1-click automated diagnostic check verifying:
-  1. Antigravity CLI status & model connectivity
-  2. Windows Display Protection (`WDA_EXCLUDEFROMCAPTURE`)
-  3. Audio loopback & microphone permissions
-  4. Speech-to-text fallback engines
-  5. Workspace & cache integrity
+Do not store API keys in `.env`; manage credentials in the in-app Settings panel.
+To enable the opt-in mobile companion WebSocket/HTTP server (off by default), set `SCORPION_ENABLE_MOBILE_SERVER=true`.
 
 ---
 
-## ⌨️ Global Keyboard Shortcuts
+## Keyboard Shortcuts
 
-All shortcuts are globally registered and customizable in `src/config.js`:
+All global shortcuts are defined centrally in [src/config.js](./src/config.js):
 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
-| **`Alt+Shift+P`** | **Toggle Ghost Mode** | **Pass mouse clicks & typing directly to VS Code / Notepad through HUD** |
-| **`Alt+Shift+D`** | **Dock to Top** | **Snap HUD into a slim 34px ribbon above your code editor** |
-| **`Alt+Shift+Q`** | **Toggle Q&A Window** | **Show/hide the secondary teleprompter companion window** |
-| **`Alt+Shift+A`** | **Ask AI** | **Generate full-depth answer from transcript, context, & screenshots** |
-| **`Alt+Shift+E`** | **Screen AI** | **Analyze enabled screen captures (code questions, LeetCode, diagrams)** |
-| **`Alt+Shift+G`** | **Suggest** | **Generate immediate 2–4 sentence speakable answer for the current topic** |
-| **`Alt+Shift+N`** | **Meeting Notes** | **Generate structured meeting summary, decisions, and action items** |
-| **`Alt+Shift+H`** | **Toggle Stealth** | **Switch opacity between visible mode and deep stealth mode** |
-| **`Alt+Shift+X`** | **Emergency Hide** | **Instantly drop window opacity to 1% in an emergency** |
-| **`Alt+Shift+1`..`4`** | **Size Presets** | **Instantly resize HUD without using the mouse** |
-| **`Alt+Shift+Left/Right/Up/Down`** | **Reposition HUD** | **Move overlay to different screen quadrants** |
+| `Alt+Shift+T` | **Transcription** | Toggle transcription master control |
+| `Alt+Shift+Q` | **Q&A Window** | Open or toggle the Interview Q&A Companion window |
+| `Alt+Shift+S` | **Screenshot** | Capture a screen reference into session context |
+| `Alt+Shift+A` | **Ask AI** | Query AI using enabled transcript, screenshots, and chat context |
+| `Alt+Shift+E` | **Screen AI** | Analyze enabled screenshots in chat |
+| `Alt+Shift+G` | **Suggest** | Suggest a concise response based on enabled transcript context |
+| `Alt+Shift+N` | **Notes** | Generate structured notes from enabled context |
+| `Alt+Shift+I` | **Insights** | Extract key takeaways and insights from enabled context |
+| `Alt+Shift+C` | **Clear Chat** | Clear chat messages, screenshots, and AI history |
+| `Alt+Shift+P` | **Pass-Through Mode** | Forward mouse clicks and typing directly to apps underneath the overlay |
+| `Alt+Shift+D` | **Dock to Top** | Dock overlay into a slim top bar above your IDE or editor |
+| `Alt+Shift+M` | **Toggle Pointer Mode** | Cycle custom overlay cursor mode |
+| `Alt+Shift+H` | **Toggle Privacy / Opacity** | Toggle compact privacy opacity state |
+| `Alt+Shift+V` | **Hide / Restore All** | Hide all workspace windows cleanly or restore previous positions |
+| `Alt+Shift+X` | **Quick Hide** | Minimize / clear workspace view immediately |
+| `Alt+Shift+Left/Right/Up/Down` | **Move Window** | Nudge overlay position smoothly around your screen |
+| `Alt+Shift+1` – `Alt+Shift+4` | **Size Presets** | Switch between minimum, +25%, +50%, and +75% window sizes |
 
 ---
 
-## 🛠️ Quick Start
-
-### Prerequisites
-- **OS:** Windows 10/11 (64-bit)
-- **Node.js:** `20.x` (Recommended: `20.20.1`)
-- **npm:** `10+`
-
-### Installation
-
-```powershell
-# 1. Clone repository
-git clone https://github.com/TechyCSR/OpenCluely.git
-cd OpenCluely
-
-# 2. Install dependencies
-npm ci
-
-# 3. Copy environment configuration
-Copy-Item .env.example .env
-```
-
-### Run in Development
-
-```powershell
-# Standard launch
-npm start
-
-# Development mode with full logging
-npm run dev
-
-# Background start mode
-npm run start:hidden
-```
-
-### Build Standalone Executable (Recommended for Daily Use)
-
-For everyday interviews, build the stealth portable `.exe`:
-
-```powershell
-npm run build:win
-```
-
-This packages the entire application into a single standalone executable at:
-```text
-dist/GoogleChrome.exe
-```
-*(The binary is intentionally disguised as Google Chrome to prevent process inspection or task manager curiosity).*
-
----
-
-## 📂 Project Architecture
+## Project Architecture
 
 ```text
-src/
-├── bootstrap/             Environment loading, validation, and persistence
-├── config.js              Central source of truth (models, languages, shortcuts)
-├── main-process/          Electron lifecycle, IPC registration, stealth window management
-│   ├── features/
-│   │   ├── assistant/     Main HUD IPC handlers & state bridge
-│   │   ├── mobile-server/ Remote mobile companion server (port 7823)
-│   │   ├── qa-history/    Secondary Q&A companion window controller & persistence
-│   │   ├── screenshot/    Hardware anti-capture screenshot manager
-│   │   └── window/        Stealth window controller & pass-through event router
-├── services/
-│   ├── ai/                Antigravity service, Gemini streaming, prompt engineering
-│   ├── assembly-ai/       Streaming STT service with Windows Speech fallback
-│   ├── ocr/               Image parsing and supplemental context extractor
-│   ├── state/             Encrypted session state persistence
-│   └── system/            Pre-flight system readiness diagnostic suite
-└── windows/
-    ├── assistant/         Main compact HUD interface (HTML/CSS/JS + Preload)
-    └── qa-history/        Dedicated Q&A Teleprompter Companion window (HTML/CSS/JS)
+Scorpion/
+├── assets/                          # Application icons & packaging media
+├── docs/                            # Design & implementation notes
+├── scripts/                         # Electron launcher, build runner, icon & model helpers
+├── src/
+│   ├── main.js                      # Electron entrypoint
+│   ├── config.js                    # Single source of truth for shortcuts, providers & defaults
+│   ├── bootstrap/
+│   │   └── environment.js           # Safe runtime env normalization
+│   ├── main-process/
+│   │   ├── start-application.js     # Lifecycle, services & window coordination
+│   │   ├── startup-logging.js       # Startup diagnostics & log utilities
+│   │   ├── features/
+│   │   │   ├── assistant/           # AI failover runtime, screenshot manager & IPC
+│   │   │   ├── mobile-server/       # Opt-in localhost/LAN companion server
+│   │   │   ├── qa-history/          # Live Q&A companion state & manager
+│   │   │   ├── settings/            # Settings & readiness IPC handlers
+│   │   │   └── window/              # Window layout, opacity, dock & pass-through control
+│   │   └── shared/                  # Safe IPC emitters & stream forwarders
+│   ├── services/
+│   │   ├── ai/                      # Antigravity, OpenCode, Gemini, Ollama, OpenAI-compatible, CLI agents, prompts & latency logger
+│   │   ├── assembly-ai/             # Streaming STT WebSocket client & utterance history
+│   │   ├── ocr/                     # Local text extraction helper
+│   │   ├── state/                   # Encrypted settings persistence (safeStorage)
+│   │   ├── stt/                     # Windows Native Speech fallback worker
+│   │   ├── system/                  # Pre-flight system readiness checks
+│   │   └── telemetry/               # Local privacy audit & session latency telemetry
+│   └── windows/
+│       ├── assistant/               # Main co-pilot UI, preload bridge & modular renderer features
+│       ├── qa-history/              # Q&A Companion UI, formatter & teleprompter views
+│       └── common/                  # Input-only focus & shared pointer helper
+└── test/                            # Automated Node tests (ai-services, security, stt, ocr, etc.)
 ```
 
----
-
-## 🤝 Contributing
-
-We welcome contributions from developers worldwide! Whether you want to add new AI providers, improve cross-platform audio support, or refine the teleprompter UI, check out our [Contributing Guide](CONTRIBUTING.md).
-
-1. Fork [TechyCSR/OpenCluely](https://github.com/TechyCSR/OpenCluely)
-2. Create your feature branch (`git checkout -b feat/amazing-feature`)
-3. Ensure tests pass (`npm test`)
-4. Commit your changes (`git commit -m 'feat: add amazing feature'`)
-5. Push to the branch (`git push origin feat/amazing-feature`)
-6. Open a Pull Request
+For a detailed module-by-module map, see [CODEBASE_INDEX.md](./CODEBASE_INDEX.md) and [notes.md](./notes.md).
 
 ---
 
-## 👤 Author & Maintainer
+## Responsible Use
 
-**TechyCSR (Tushar)**
-- **GitHub:** [@TechyCSR](https://github.com/TechyCSR)
-- **Repository:** [https://github.com/TechyCSR/OpenCluely](https://github.com/TechyCSR/OpenCluely)
-
-*If this project helped you crack your technical interview or ace your live meeting, please give it a ⭐ star on GitHub!*
-
----
-
-## 📈 Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=TechyCSR/OpenCluely&type=Date)](https://star-history.com/#TechyCSR/OpenCluely&Date)
+Scorpion is built to support **learning, technical interview preparation, mock practice, developer workflow efficiency, and personal meeting productivity**. Please use it transparently and responsibly:
+- Obtain consent before recording or transcribing meetings with other participants.
+- Respect company policies, educational honor codes, and platform assessment rules—do not use automated assistance where external aids are prohibited.
+- Keep your personal API keys and session exports secured locally.
 
 ---
 
-## ⚖️ License & Disclaimer
+## Contributing & License
 
-Distributed under the **MIT License**. See `LICENSE` for details.
+Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md) before submitting a pull request.
 
-> **Disclaimer:** OpenCluely is designed as an assistive productivity tool for meetings, mock interviews, and technical preparation. Please ensure you comply with all local laws, platform terms of service, and company policies regarding audio recording and AI assistance.
+Licensed under the **MIT License** (see [package.json](./package.json)).

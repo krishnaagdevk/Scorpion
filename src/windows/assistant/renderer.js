@@ -5,7 +5,9 @@ import { buildFilteredAiContextBundle as buildAiContextBundle } from './renderer
 import { updateMessageAiToggleUi as syncMessageAiToggleUi } from './renderer/features/ai-context/toggle-ui.js';
 import { createChatUiManager } from './renderer/features/chat/chat-ui-manager.js';
 import { createWindowAdjustmentManager } from './renderer/features/layout/window-adjustments.js';
+import { createEmbeddedQaManager } from './renderer/features/qa-panel/embedded-qa-manager.js';
 import { setupEventListeners as setupEventListenersModule } from './renderer/features/listeners/event-listeners.js';
+import { setupLicenseUi } from './renderer/features/license/license-ui.js';
 import { setupIpcListeners as setupIpcListenersModule } from './renderer/features/listeners/ipc-listeners.js';
 import { createShortcutManager } from './renderer/features/settings/shortcut-manager.js';
 import { createSettingsPanelManager } from './renderer/features/settings/settings-panel-manager.js';
@@ -76,6 +78,8 @@ const screenshotCount = document.getElementById('screenshot-count');
 const resultsPanel = document.getElementById('results-panel');
 const resultText = document.getElementById('result-text');
 const loadingOverlay = document.getElementById('loading-overlay');
+const cancelAiBtn = document.getElementById('cancel-ai-btn');
+const chatCancelBtn = document.getElementById('chat-cancel-btn');
 const emergencyOverlay = document.getElementById('emergency-overlay');
 const chatContainer = document.getElementById('chat-container');
 const chatMessagesElement = document.getElementById('chat-messages');
@@ -570,8 +574,55 @@ const transcriptionManager = createTranscriptionManager({
 });
 
 let isQaWindowOpen = false;
+let embeddedQaManager = null;
+
+function initEmbeddedQaPanel() {
+    if (embeddedQaManager) return;
+    embeddedQaManager = createEmbeddedQaManager({
+        panelEl: document.getElementById('embedded-qa-panel'),
+        listEl: document.getElementById('embedded-qa-list'),
+        emptyEl: document.getElementById('embedded-qa-empty'),
+        countEl: document.getElementById('embedded-qa-count'),
+        clearBtn: document.getElementById('embedded-qa-clear-btn'),
+        detachBtn: document.getElementById('detach-qa-btn'),
+        closeBtn: document.getElementById('close-embedded-qa-btn'),
+        windowApi: window.electronAPI,
+        writeTextToClipboard,
+        stripModelAttribution,
+        showFeedback,
+        onStateChange: () => {
+            paintQaWindowPill();
+        }
+    });
+    embeddedQaManager.init();
+    if (window.electronAPI?.onQaWindowStatus) {
+        window.electronAPI.onQaWindowStatus((status) => {
+            isQaWindowOpen = Boolean(status?.isOpen);
+            paintQaWindowPill();
+        });
+    }
+}
 
 async function toggleQaWindow() {
+    if (isQaWindowOpen && window.electronAPI?.toggleQaWindow) {
+        try {
+            const res = await window.electronAPI.toggleQaWindow(false);
+            isQaWindowOpen = Boolean(res?.isOpen);
+        } catch (err) {
+            console.error('Failed to close detached QA window:', err);
+        }
+        embeddedQaManager?.setOpen(true);
+        paintQaWindowPill();
+        return;
+    }
+
+    if (embeddedQaManager) {
+        const nextOpen = !embeddedQaManager.isOpen();
+        embeddedQaManager.setOpen(nextOpen);
+        paintQaWindowPill();
+        return;
+    }
+
     if (!window.electronAPI?.toggleQaWindow) return;
     try {
         const res = await window.electronAPI.toggleQaWindow();
@@ -585,12 +636,16 @@ async function toggleQaWindow() {
 
 function paintQaWindowPill() {
     if (!qaWindowPill) return;
-    qaWindowPill.classList.toggle('active', isQaWindowOpen);
-    qaWindowPill.classList.toggle('off', !isQaWindowOpen);
-    qaWindowPill.setAttribute('aria-pressed', isQaWindowOpen ? 'true' : 'false');
+    const isEmbeddedOpen = Boolean(embeddedQaManager?.isOpen());
+    const isActive = isQaWindowOpen || isEmbeddedOpen;
+    qaWindowPill.classList.toggle('active', isActive);
+    qaWindowPill.classList.toggle('off', !isActive);
+    qaWindowPill.setAttribute('aria-pressed', isActive ? 'true' : 'false');
     const label = qaWindowPill.querySelector('#qa-window-pill-label');
     if (label) {
-        label.textContent = isQaWindowOpen ? 'Q&A Active' : 'Q&A Window';
+        label.textContent = isQaWindowOpen
+            ? 'Q&A: Detached'
+            : (isEmbeddedOpen ? 'Q&A: Open' : 'Q&A Panel');
     }
 }
 
@@ -788,7 +843,15 @@ async function init() {
     const settings = await loadShortcutConfig();
     setupEventListeners();
     setupIpcListeners();
+    setupLicenseUi({ windowApi: window.electronAPI });
+    initEmbeddedQaPanel();
     setupWindowAdjustments();
+    if (window.StealthCursor?.initSelectionCopySupport) {
+        window.StealthCursor.initSelectionCopySupport({
+            setFocusable: (enabled) => window.electronAPI?.setWindowFocusable?.(enabled),
+            writeTextToClipboard
+        });
+    }
     if (chatAutoScrollToggle) {
         chatAutoScrollToggle.addEventListener('click', () => setAutoScrollEnabled(!autoScrollEnabledState));
         paintAutoScrollToggle();
@@ -1703,6 +1766,11 @@ function updateUI() {
         insightsBtn.disabled = isAnalyzing || insightsInFlight || !canRunAiActions || !hasAiContext;
     }
 
+    const anyAiRunning = isAnalyzing || askAiInFlight || screenAiInFlight || suggestInFlight || notesInFlight || insightsInFlight;
+    if (chatCancelBtn) {
+        chatCancelBtn.classList.toggle('hidden', !anyAiRunning);
+    }
+
     if (transcriptionToggle) {
         transcriptionToggle.disabled = false;
         transcriptionToggle.setAttribute('data-tooltip', hasAssemblyAiApiKeyConfigured
@@ -1750,7 +1818,7 @@ function showLoadingOverlay(message = 'Analyzing screen...') {
         // Update the loading text if custom message provided
         const loadingTextElement = loadingOverlay.querySelector('.loading-text');
         if (loadingTextElement) {
-            loadingTextElement.innerHTML = message;
+            loadingTextElement.textContent = message;
         }
         loadingOverlay.classList.remove('hidden');
     }
@@ -1762,9 +1830,18 @@ function hideLoadingOverlay() {
         // Reset to default text
         const loadingTextElement = loadingOverlay.querySelector('.loading-text');
         if (loadingTextElement) {
-            loadingTextElement.innerHTML = 'Analyzing screen...';
+            loadingTextElement.textContent = 'Analyzing screen...';
         }
     }
+}
+
+async function cancelActiveAiRequest() {
+    try {
+        await window.electronAPI?.cancelAiRequest?.();
+    } catch (_) {}
+    hideLoadingOverlay();
+    setAnalyzing(false);
+    showFeedback('AI request cancelled', 'info');
 }
 
 function showEmergencyOverlay() {
@@ -1784,6 +1861,17 @@ function hideResults() {
 
 async function writeTextToClipboard(text) {
     const value = String(text ?? '');
+
+    if (window.electronAPI?.copyToClipboard) {
+        try {
+            const res = await window.electronAPI.copyToClipboard(value);
+            if (res?.success) {
+                return;
+            }
+        } catch (error) {
+            console.warn('Electron IPC clipboard write failed, using fallback:', error);
+        }
+    }
 
     if (navigator?.clipboard?.writeText) {
         try {
@@ -1828,9 +1916,55 @@ async function writeTextToClipboard(text) {
     }
 }
 
-async function copyChatMessageById(messageId) {
+const copyButtonResetTimers = new WeakMap();
+
+function showCopyButtonFeedback(button, ok = true) {
+    if (!button) return;
+    const prevTimer = copyButtonResetTimers.get(button);
+    if (prevTimer) {
+        clearTimeout(prevTimer);
+    }
+
+    const labelEl = button.querySelector('.copy-btn-label') || button.querySelector('span');
+    if (ok) {
+        button.classList.add('copied');
+        button.setAttribute('aria-label', 'Copied');
+        if (labelEl) {
+            labelEl.textContent = 'Copied';
+        }
+    } else {
+        button.classList.remove('copied');
+        button.setAttribute('aria-label', 'Copy failed');
+        if (labelEl) {
+            labelEl.textContent = 'Failed';
+        }
+    }
+
+    const timer = setTimeout(() => {
+        button.classList.remove('copied');
+        button.setAttribute('aria-label', 'Copy message');
+        if (labelEl) {
+            labelEl.textContent = 'Copy';
+        }
+        copyButtonResetTimers.delete(button);
+    }, 1500);
+    copyButtonResetTimers.set(button, timer);
+}
+
+function stripModelAttribution(text) {
+    return String(text ?? '')
+        .replace(/\r?\n\r?\n?---\r?\n\*Model:[^\r\n]*\*\s*$/i, '')
+        .replace(/\r?\n?\*Model:[^\r\n]*\*\s*$/i, '')
+        .trim();
+}
+
+async function copyChatMessageById(messageId, copyButton = null) {
     const message = messageStore.findById(messageId);
-    const content = String(message?.content || '');
+    const rawContent = String(message?.content || '');
+    const content = message?.type === 'ai-response'
+        ? stripModelAttribution(rawContent)
+        : rawContent.trim();
+    const targetButton = copyButton || chatMessagesElement?.querySelector?.(`.message-copy-btn[data-message-id="${messageId}"]`) || null;
 
     if (!content.trim()) {
         showFeedback('Nothing to copy', 'error');
@@ -1839,9 +1973,11 @@ async function copyChatMessageById(messageId) {
 
     try {
         await writeTextToClipboard(content);
+        showCopyButtonFeedback(targetButton, true);
         showFeedback('Message copied', 'success');
     } catch (error) {
         console.error('Message copy error:', error);
+        showCopyButtonFeedback(targetButton, false);
         showFeedback('Copy failed', 'error');
     }
 }
@@ -1878,6 +2014,8 @@ function startTimer() {
 
 // Event listeners
 function setupEventListeners() {
+    if (cancelAiBtn) cancelAiBtn.addEventListener('click', cancelActiveAiRequest);
+    if (chatCancelBtn) chatCancelBtn.addEventListener('click', cancelActiveAiRequest);
     setupEventListenersModule({
         windowApi: window.electronAPI,
         screenshotBtn,
@@ -1913,6 +2051,7 @@ function setupEventListeners() {
         analyzeScreenshotsOnly,
         clearStealthData,
         emergencyHide,
+        writeTextToClipboard,
         copyChatMessageById,
         submitManualContextMessage,
         autoResizeManualInput,
@@ -1953,6 +2092,8 @@ function setupIpcListeners() {
         toggleMasterTranscription,
         askAiWithSessionContext,
         isAskAiShortcutEnabled: () => Boolean(analyzeBtn && !analyzeBtn.disabled),
+        analyzeScreenshotsOnly,
+        isScreenAiShortcutEnabled: () => Boolean(screenAiBtn && !screenAiBtn.disabled),
         addMonitorLog,
         getActiveScreenAiStream: () => activeScreenAiStream,
         clearActiveScreenAiStream: () => {

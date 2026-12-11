@@ -447,3 +447,68 @@ test('prompts include clarifying questions, follow-ups, and code translation bui
   assert.match(translatePrompt, /```go/);
   assert.match(translatePrompt, /Problem context: Two Sum/);
 });
+
+test('cli-latency-logger enforces timeouts, AbortSignal, and records timing metrics', async () => {
+  const {
+    attachTurnControls,
+    createTurnTimer,
+    getLatencyMetrics,
+    resetLatencyMetrics
+  } = require('../src/services/ai/cli-latency-logger');
+
+  resetLatencyMetrics();
+  const timer = createTurnTimer({ provider: 'antigravity', mode: 'daemon-turn', model: 'm1' });
+  timer.markSpawned();
+  timer.markFirstToken();
+  const rec = timer.finish({ success: true });
+  assert.equal(rec.provider, 'antigravity');
+  assert.equal(rec.success, true);
+  assert.equal(getLatencyMetrics().length, 1);
+
+  await new Promise((resolve) => {
+    attachTurnControls({
+      timeoutMs: 10,
+      onTimeout: (err) => {
+        assert.match(err.message, /timed out/i);
+        resolve();
+      }
+    });
+  });
+
+  const controller = new AbortController();
+  let abortedErr = null;
+  attachTurnControls({
+    timeoutMs: 5000,
+    signal: controller.signal,
+    onAbort: (err) => { abortedErr = err; }
+  });
+  controller.abort();
+  assert.match(abortedErr?.message || '', /cancelled/i);
+});
+
+test('OpenCodeService serializes concurrent requests and buildSuggestResponsePrompt compacts large profiles', async () => {
+  const oc = new OpenCodeService({});
+  let active = 0;
+  let maxActive = 0;
+  oc._spawnRun = async (prompt) => {
+    active += 1;
+    maxActive = Math.max(maxActive, active);
+    await new Promise((r) => setTimeout(r, 15));
+    active -= 1;
+    return `done:${prompt}`;
+  };
+
+  const [r1, r2] = await Promise.all([oc.generateText('p1'), oc.generateText('p2')]);
+  assert.equal(r1, 'done:p1');
+  assert.equal(r2, 'done:p2');
+  assert.equal(maxActive, 1, 'OpenCodeService must serialize concurrent calls');
+
+  const hugeResume = 'R'.repeat(2500);
+  const hugeJd = 'J'.repeat(2500);
+  const fastPrompt = buildSuggestResponsePrompt({
+    candidateResume: hugeResume,
+    jobDescription: hugeJd,
+    transcriptContext: 'T'.repeat(5000)
+  });
+  assert.ok(fastPrompt.length < 4000, `Expected compact fast prompt < 4000 chars, got ${fastPrompt.length}`);
+});

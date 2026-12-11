@@ -1,99 +1,96 @@
-# Contributing to OpenCluely
+# Contributing to Scorpion
 
-Thank you for your interest in contributing to **OpenCluely**! OpenCluely is an open-source, stealth desktop copilot for technical interviews and live meetings. We welcome all contributions—from bug fixes and documentation improvements to new AI providers and architectural enhancements.
-
---- 
-
-## 🌟 How You Can Contribute
-
-* **Add New AI Model Providers:** Expand support for local LLMs (Ollama, LM Studio), Groq, or specialized coding APIs.
-* **Audio & STT Improvements:** Enhance cross-platform audio capture (macOS CoreAudio, Linux PipeWire) and offline transcription models.
-* **UI/UX Polish:** Improve teleprompter aesthetics, customizable themes, and responsiveness.
-* **Testing & Verification:** Expand unit test coverage (`test/*.test.js`) and cross-platform verification.
-* **Documentation & Guides:** Improve setup instructions, interview etiquette best practices, and troubleshooting tips.
+Thank you for helping improve **Scorpion**—an AI-powered Technical Interview Prep & Meeting Co-Pilot focused on developer productivity, live speech understanding, and local-first privacy.
 
 ---
 
-## 🛠️ Development Setup
+## Core Engineering Principles
 
-### 1. Prerequisites
-- **Node.js:** `20.x` (Recommended: `20.20.1`)
-- **Package Manager:** `npm` (v10+)
-- **OS:** Windows 10/11 (macOS and Linux support in progress)
-- **Optional Tools:** [Antigravity CLI](https://antigravity.google) for zero-key Gemini 3.8 Flash Low streaming.
+1. **Distraction-Free Workspace Ergonomics**
+   - Avoid stealing keyboard focus from the user's primary editor unless interacting directly with an editable input (`initInputOnlyFocus`).
+   - Support compact dockable layouts, clean visual hierarchy, and reliable pass-through navigation.
+2. **Modular Electron Boundaries**
+   - Keep orchestration inside `src/main-process/` and reusable domain logic inside `src/services/`.
+   - Keep renderer feature logic under `src/windows/assistant/renderer/features/*` rather than bloating `renderer.js`.
+   - Maintain strict `contextIsolation` and expose only explicit preload APIs via `src/windows/assistant/preload/*` and `src/windows/qa-history/preload.js`.
+3. **Single Source of Truth (`src/config.js`)**
+   - Register keyboard shortcuts, AI provider IDs/order, supported languages, and default models in `src/config.js` so main process, preload, and UI stay synchronized.
+4. **Privacy-First Local Security**
+   - Store credentials only via `src/services/state/app-state.js` (`safeStorage`), never plaintext secrets in packaged outputs or `.env` templates.
+   - Keep companion network listeners disabled unless explicitly enabled by user opt-in, and always gate access with strong authentication tokens.
+5. **Reliability Under Latency**
+   - Every external AI/CLI execution path should enforce timeouts, support clean cancellation/failover, and avoid blocking UI rendering on long streams.
 
-### 2. Fork and Clone
+---
+
+## Local Development Setup
+
+### Prerequisites
+- Node.js 18+
+- Git
+- Windows 10/11 (primary desktop target), macOS, or Linux
+
+### Getting Started
+
 ```bash
-# Fork the repository on GitHub: https://github.com/TechyCSR/OpenCluely
-git clone https://github.com/<your-username>/OpenCluely.git
-cd OpenCluely
-```
-
-### 3. Install Dependencies
-```powershell
+git clone https://github.com/krishnaagdevk/Scorpion.git
+cd Scorpion
 npm ci
-Copy-Item .env.example .env
-```
-
-### 4. Run Locally
-```powershell
-# Launch in development mode with logging
-npm run dev
-
-# Or launch standard
 npm start
 ```
 
-### 5. Run the Test Suite
-```powershell
-$env:NODE_ENV="test"; npm test
+Run in development mode:
+
+```bash
+npm run dev
 ```
-*All tests must pass before opening a Pull Request.*
+
+Run the test suite:
+
+```bash
+npm test
+```
 
 ---
 
-## 📐 Architecture & Principles
+## Repository Structure
 
-When contributing to OpenCluely, please adhere to these core architectural principles:
-
-1. **Hardware Anti-Capture (`WDA_EXCLUDEFROMCAPTURE`):**
-   - All overlay windows must maintain `setContentProtection(true)` on Windows.
-   - Windows must have `resizable: false` to prevent Windows DWM from drawing native resize borders, margins, or Aero Snap preview rectangles during screen share.
-2. **Strict Universal Cursor Invisibility:**
-   - The mouse cursor must NEVER switch to a hand (`cursor: pointer`), crosshair, or double-sided resize arrow (`cursor: ew-resize`, etc.).
-   - All clickable elements and drag handles must strictly enforce `cursor: default !important;`.
-3. **Single Source of Truth Configuration:**
-   - Shortcuts, models, and languages must be defined in `src/config.js`.
-4. **Process Boundary Separation:**
-   - Keep a clean separation between the Electron main process (`src/main-process/`), preload bridges (`src/windows/*/preload/`), and renderer modules (`src/windows/*/renderer/`).
-   - Renderers must communicate exclusively through typed IPC APIs.
+- `src/main.js` — Electron entrypoint
+- `src/config.js` — Shortcuts, AI providers, default models, and supported languages
+- `src/bootstrap/environment.js` — Runtime environment parsing & normalization
+- `src/main-process/` — Window lifecycle, assistant AI runtime, Q&A companion, settings & IPC
+- `src/services/` — AI providers (`antigravity`, `opencode`, `gemini`, `ollama`, `openai-compatible`, `cli-agent`), STT (`assembly-ai`, `windows-speech-service`), OCR, `safeStorage` state, readiness checks & telemetry
+- `src/windows/` — Overlay assistant window, Interview Q&A Companion window, and shared helpers
+- `scripts/` — Electron launcher, cross-platform build runner, icon conversion & model listing scripts
+- `test/` — Automated Node.js test suite (`npm test`)
 
 ---
 
-## 🚀 Submitting a Pull Request
+## Making Common Changes
 
-1. **Create a Feature Branch:**
-   ```bash
-   git checkout -b feat/your-feature-name
-   ```
-2. **Make Clean, Atomic Commits:**
-   Follow Conventional Commits format:
-   - `feat: add groq provider support`
-   - `fix: prevent focus theft on mouse click`
-   - `docs: update setup walkthrough`
-3. **Verify Everything:**
-   - Run `npm test`
-   - Verify syntax: `Get-ChildItem -Path src, test -Filter *.js -Recurse | ForEach-Object { node -c $_.FullName }`
-4. **Push and Open a PR:**
-   - Open a Pull Request against `main` on [TechyCSR/OpenCluely](https://github.com/TechyCSR/OpenCluely).
-   - Fill out the PR template describing your changes, motivation, and verification steps.
+### Adding or Updating an AI Provider
+1. Implement the service under `src/services/ai/`.
+2. Enforce request timeouts, clean process teardown on cancellation, and structured error propagation.
+3. Register the provider ID and defaults in `src/config.js`.
+4. Wire provider selection/failover in `src/main-process/features/assistant/gemini-runtime.js`.
+5. Add unit tests under `test/`.
+
+### Adding a Keyboard Shortcut
+1. Add the shortcut definition (`id`, `buttonLabel`, `description`, `accelerator`) in `src/config.js`.
+2. Handle its main-process registration in `src/main-process/features/window/window-controller.js` or renderer shortcut handling in `src/windows/assistant/renderer/features/settings/shortcut-manager.js`.
+3. Update the shortcut table in `README.md`.
+
+### Modifying Renderer Features
+1. Implement isolated feature modules in `src/windows/assistant/renderer/features/*` or `src/windows/qa-history/`.
+2. Expose required IPC methods safely through `preload/`.
+3. Keep DOM updates incremental and XSS-safe (never inject unescaped user or model HTML directly without sanitization).
 
 ---
 
-## 💬 Community & Support
+## Pull Request Checklist
 
-- **Repository:** [https://github.com/TechyCSR/OpenCluely](https://github.com/TechyCSR/OpenCluely)
-- **Maintainer:** [@TechyCSR](https://github.com/TechyCSR)
-- **Issues:** [Report Bugs or Request Features](https://github.com/TechyCSR/OpenCluely/issues)
-
-Thank you for helping make OpenCluely the #1 open-source interview assistant!
+- [ ] Code follows existing formatting and modular boundaries (`src/main-process/`, `src/services/`, `src/windows/`).
+- [ ] All automated tests pass (`npm test`).
+- [ ] New shortcuts, env vars, or user-facing features are documented in `README.md` / `notes.md`.
+- [ ] No API keys, `.env` secrets, or local build artifacts (`dist/`) are committed.
+- [ ] PR summary clearly explains the problem solved, design approach, and verification steps.

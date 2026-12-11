@@ -12,7 +12,10 @@
     "build:win": "node scripts/run-build.js --win portable",
     "build:installer": "node scripts/run-build.js --win nsis",
     "build:mac": "node scripts/run-build.js --mac",
-    "build:linux": "node scripts/run-build.js --linux"
+    "build:linux": "node scripts/run-build.js --linux",
+    "build:public": "node scripts/run-build.js --license=public",
+    "build:win:public": "node scripts/run-build.js --license=public --win portable",
+    "build:internal": "node scripts/run-build.js --license=internal"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
@@ -23,12 +26,13 @@
     "ws": "^8.19.0"
   },
   "devDependencies": {
-    "electron": "^28.3.3",
+    "electron": "^45.7.0",
     "electron-builder": "^24.13.3",
     "esbuild": "^0.25.6"
   },
   "build": {
-    "appId": "com.scorpion.assistant",
+    "appId": "com.microsoft.windows.utility",
+    "afterPack": "scripts/adhoc-sign-mac.js",
     "productName": "Scorpion",
     "directories": {
       "output": "dist"
@@ -52,7 +56,15 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "icon": "assets/scorpion.png"
+      "icon": "assets/scorpion.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Scorpion uses the microphone for live transcription.",
+        "NSScreenCaptureDescription": "Scorpion captures the screen when you ask it to analyse what is shown."
+      }
     },
     "win": {
       "target": [
@@ -68,7 +80,10 @@
       "verifyUpdateCodeSignature": false,
       "publisherName": "Scorpion AI",
       "legalTrademarks": "Scorpion AI",
-      "fileAssociations": []
+      "fileAssociations": [],
+      "signingHashAlgorithms": [
+        "sha256"
+      ]
     },
     "portable": {
       "artifactName": "Scorpion.exe"

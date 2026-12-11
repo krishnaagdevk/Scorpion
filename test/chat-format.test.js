@@ -175,3 +175,136 @@ class LRUCache:
     assert.equal(translated.lang, 'go');
     assert.equal(translated.code, 'func solve() {}');
 });
+
+test('createChatUiManager escapes HTML in formatResponse and preserves DOM nodes across incremental stream frames', async () => {
+    const { createChatUiManager } = await import('../src/windows/assistant/renderer/features/chat/chat-ui-manager.js');
+
+    const createMockNode = (tagName) => {
+        const node = {
+            tagName: String(tagName || '').toUpperCase(),
+            className: '',
+            textContent: '',
+            _innerHTML: '',
+            type: '',
+            children: [],
+            dataset: {},
+            attributes: {},
+            parentNode: null,
+            classList: {
+                _set: new Set(),
+                add: (...c) => c.forEach((x) => node.classList._set.add(x)),
+                remove: (...c) => c.forEach((x) => node.classList._set.delete(x)),
+                contains: (c) => node.classList._set.has(c)
+            },
+            setAttribute: (k, v) => { node.attributes[k] = String(v); },
+            appendChild: (child) => {
+                if (child.parentNode && child.parentNode !== node) {
+                    const idx = child.parentNode.children.indexOf(child);
+                    if (idx >= 0) child.parentNode.children.splice(idx, 1);
+                }
+                child.parentNode = node;
+                node.children.push(child);
+                return child;
+            },
+            insertBefore: (child, ref) => {
+                if (child.parentNode && child.parentNode !== node) {
+                    const idx = child.parentNode.children.indexOf(child);
+                    if (idx >= 0) child.parentNode.children.splice(idx, 1);
+                }
+                child.parentNode = node;
+                const refIdx = ref ? node.children.indexOf(ref) : -1;
+                if (refIdx >= 0) {
+                    node.children.splice(refIdx, 0, child);
+                } else {
+                    node.children.push(child);
+                }
+                return child;
+            },
+            removeChild: (child) => {
+                const idx = node.children.indexOf(child);
+                if (idx >= 0) node.children.splice(idx, 1);
+                child.parentNode = null;
+                return child;
+            },
+            querySelector: (sel) => {
+                if (sel === '.message-content') {
+                    return node.children.find((c) => c.className.includes('message-content')) || null;
+                }
+                return null;
+            }
+        };
+        Object.defineProperty(node, 'innerHTML', {
+            get: () => node._innerHTML,
+            set: (val) => {
+                node._innerHTML = String(val);
+                if (val === '') {
+                    node.children = [];
+                }
+            }
+        });
+        return node;
+    };
+
+    const chatMessagesElement = createMockNode('div');
+    chatMessagesElement.scrollHeight = 100;
+    chatMessagesElement.clientHeight = 100;
+    chatMessagesElement.scrollTop = 0;
+    const messageEl = createMockNode('div');
+    const contentEl = createMockNode('div');
+    contentEl.className = 'message-content ai-response';
+    messageEl.appendChild(contentEl);
+    chatMessagesElement.querySelector = (sel) => (sel === '[data-message-id="msg-1"]' ? messageEl : null);
+
+    const originalDoc = global.document;
+    const originalRaf = global.requestAnimationFrame;
+    const originalCaf = global.cancelAnimationFrame;
+
+    global.document = {
+        createElement: (tag) => createMockNode(tag),
+        createTextNode: (text) => ({ nodeType: 3, textContent: text, parentNode: null })
+    };
+    const rafQueue = [];
+    global.requestAnimationFrame = (cb) => {
+        rafQueue.push(cb);
+        return rafQueue.length;
+    };
+    global.cancelAnimationFrame = () => {};
+
+    try {
+        const records = [{ id: 'msg-1', content: '' }];
+        const ui = createChatUiManager({
+            chatMessagesElement,
+            messageStore: { findById: (id) => records.find((r) => r.id === id) }
+        });
+
+        // 1. formatResponse escapes XSS tags
+        const xssHtml = ui.formatResponse('Hello <script>alert(1)</script> `<img src=x onerror=alert(2)>`');
+        assert.ok(!xssHtml.includes('<script>'));
+        assert.ok(!xssHtml.includes('<img '));
+        assert.ok(xssHtml.includes('&lt;script&gt;'));
+
+        // 2. Streaming preserves the code-block-wrapper & Copy Code button instance across frames
+        const session = ui.createStreamingSession('msg-1');
+        session.appendChunk('Intro\n```python\ndef solve():\n');
+        while (rafQueue.length > 0) rafQueue.shift()();
+
+        const wrapper = contentEl.children.find((c) => c.className === 'code-block-wrapper');
+        assert.ok(wrapper, 'Code block wrapper must be created incrementally');
+        const copyBtn = wrapper.children[0].children[1];
+        assert.equal(copyBtn.className, 'copy-code-btn');
+
+        session.appendChunk('    return 42\n```\nDone');
+        session.complete();
+        while (rafQueue.length > 0) rafQueue.shift()();
+
+        const wrapperAfter = contentEl.children.find((c) => c.className === 'code-block-wrapper');
+        assert.strictEqual(wrapperAfter, wrapper, 'Code block wrapper DOM node must NOT be recreated across frames');
+        assert.strictEqual(wrapperAfter.children[0].children[1], copyBtn, 'Copy Code button DOM node must survive streaming');
+        const codeNode = wrapperAfter.children[1].children[0];
+        assert.equal(codeNode.children.map((t) => t.textContent).join(''), 'def solve():\n    return 42\n');
+    } finally {
+        global.document = originalDoc;
+        global.requestAnimationFrame = originalRaf;
+        global.cancelAnimationFrame = originalCaf;
+    }
+});
