@@ -16,13 +16,13 @@ jobs:
         include:
           - os: windows-latest
             # portable Scorpion.exe + Scorpion-Setup.exe (NSIS)
-            cmd: npm run build:win && npm run build:installer
+            cmd: npm run build:win -- --publish never && npm run build:installer -- --publish never
             files: |
               dist/Scorpion.exe
               dist/Scorpion-Setup.exe
           - os: macos-15
             # one dmg each for Apple Silicon and Intel
-            cmd: npm run build:mac -- dmg --arm64 --x64
+            cmd: npm run build:mac -- dmg --arm64 --x64 --publish never
             files: dist/*.dmg
     runs-on: ${{ matrix.os }}
     steps:
